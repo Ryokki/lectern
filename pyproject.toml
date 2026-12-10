@@ -4,7 +4,19 @@ version = "0.1.0"
 description = "Turn foreign-language technical lecture videos into accurate bilingual study material."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["subtitles", "bilingual", "translation", "transcription", "lecture", "study", "yt-dlp", "mlx"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Environment :: Web Environment",
+    "Intended Audience :: Education",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Topic :: Education",
+    "Topic :: Multimedia :: Video",
+]
 dependencies = [
     "mlx-audio>=0.6.10",
     "openai>=1.40",
@@ -16,6 +28,10 @@ dependencies = [
     "rich>=13.7",
     "yt-dlp[default]>=2025.11.12",
 ]
+
+[project.urls]
+Homepage = "https://github.com/Ryokki/YouTubeSubber"
+Issues = "https://github.com/Ryokki/YouTubeSubber/issues"
 
 [project.scripts]
 lectern = "lectern.cli:app"
@@ -32,3 +48,6 @@ packages = ["src/lectern"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.hatch.build.targets.sdist]
+exclude = ["/legacy", "/.claude", "/design-system", "/docs/plan-v1.md"]
