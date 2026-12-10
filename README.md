@@ -75,13 +75,15 @@ Requirements: a Mac with Apple Silicon, [Homebrew](https://brew.sh), [uv](https:
 for an OpenAI-compatible LLM ([DeepSeek](https://platform.deepseek.com) by default).
 
 ```bash
-brew install ffmpeg
-uv tool install lectern-cli          # or: pipx install lectern-cli
+brew install ffmpeg deno             # deno: yt-dlp needs a JavaScript runtime for YouTube
+uv tool install git+https://github.com/Ryokki/YouTubeSubber
 export DEEPSEEK_API_KEY=sk-...       # add to your shell profile
 lectern doctor                       # checks everything and creates ~/.config/lectern/config.toml
+lectern                              # opens the workbench
 ```
 
-The first run downloads the speech model (a few GB, cached by Hugging Face).
+The first run downloads the speech model (a few GB, cached by Hugging Face). To update later:
+`uv tool upgrade lectern-cli`.
 
 ## Usage
 
