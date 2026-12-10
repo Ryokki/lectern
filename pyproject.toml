@@ -30,8 +30,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/Ryokki/YouTubeSubber"
-Issues = "https://github.com/Ryokki/YouTubeSubber/issues"
+Homepage = "https://github.com/Ryokki/lectern"
+Issues = "https://github.com/Ryokki/lectern/issues"
 
 [project.scripts]
 lectern = "lectern.cli:app"

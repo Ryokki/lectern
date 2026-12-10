@@ -1,6 +1,6 @@
 # Publish to PyPI when a version tag (v*) is pushed. Uses PyPI Trusted Publishing: no API token is stored anywhere.
 # One-time setup on pypi.org: add a (pending) publisher for project "lectern-cli" with
-# owner Ryokki, repository YouTubeSubber, workflow publish.yml, environment pypi.
+# owner Ryokki, repository lectern, workflow publish.yml, environment pypi.
 name: Publish to PyPI
 
 on:
