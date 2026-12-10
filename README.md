@@ -76,7 +76,7 @@ for an OpenAI-compatible LLM ([DeepSeek](https://platform.deepseek.com) by defau
 
 ```bash
 brew install ffmpeg deno             # deno: yt-dlp needs a JavaScript runtime for YouTube
-uv tool install git+https://github.com/Ryokki/lectern
+uv tool install lectern-cli          # or: pipx install lectern-cli
 export DEEPSEEK_API_KEY=sk-...       # add to your shell profile
 lectern doctor                       # checks everything and creates ~/.config/lectern/config.toml
 lectern                              # opens the workbench
