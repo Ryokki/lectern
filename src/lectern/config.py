@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -25,8 +26,11 @@ cookies_from_browser = ""
 # Any OpenAI-compatible endpoint. Defaults to DeepSeek.
 base_url = "https://api.deepseek.com"
 api_key_env = "DEEPSEEK_API_KEY"   # name of the env var holding the key
-model = "deepseek-chat"            # used for correction, terms, translation, chapters
-review_model = ""                  # optional different model for the review pass ("" = same as model)
+model = "deepseek-flash"           # used for terms, correction, drafts, splitting, chapters
+review_model = "deepseek-v4-pro"   # the translation review pass ("" = same as model)
+# DeepSeek thinking mode: "off", "low", "high" or "max"; "" = don't send the parameter (other providers)
+thinking = "off"
+review_thinking = "low"
 concurrency = 4
 
 [asr]
@@ -38,7 +42,8 @@ prefer_human_captions = true
 burn = true          # produce a video with burned-in bilingual subtitles
 speed = 1.0          # playback speed of the burned video (e.g. 0.85)
 video_bitrate = "auto"   # "auto" = 1.3x the source bitrate, or e.g. "4000k"
-style = ""           # path to a custom .ass style file ("" = built-in preset)
+subtitle_style = "default"  # Subtitle Style id (manage them in the workbench); a Course can pick its own
+style = ""           # advanced: path to a raw .ass style file, overrides subtitle_style
 """
 
 
@@ -46,8 +51,10 @@ style = ""           # path to a custom .ass style file ("" = built-in preset)
 class LLMConfig:
     base_url: str = "https://api.deepseek.com"
     api_key_env: str = "DEEPSEEK_API_KEY"
-    model: str = "deepseek-chat"
-    review_model: str = ""
+    model: str = "deepseek-flash"
+    review_model: str = "deepseek-v4-pro"
+    thinking: str = "off"
+    review_thinking: str = "low"
     concurrency: int = 4
 
     @property
@@ -66,6 +73,7 @@ class ExportConfig:
     burn: bool = True
     speed: float = 1.0
     video_bitrate: str = "auto"
+    subtitle_style: str = "default"
     style: str = ""
 
 
@@ -105,6 +113,38 @@ def load_config(path: Path = CONFIG_PATH) -> Config:
         cfg.asr.model = env["LECTERN_ASR_MODEL"]
     cfg.workspace = Path(cfg.workspace).expanduser()
     return cfg
+
+
+def set_top_level(key: str, value: str, path: Path = CONFIG_PATH) -> None:
+    """Set a top-level string setting in the config file, keeping its comments and layout."""
+    write_default_config(path)
+    text = path.read_text(encoding="utf-8")
+    line = f'{key} = "{value}"'
+    pat = re.compile(rf"^{re.escape(key)}\s*=.*$", re.M)
+    head, sep, rest = text.partition("\n[")
+    if pat.search(head):
+        head = pat.sub(line, head, count=1)
+    else:
+        head = head.rstrip("\n") + f"\n{line}\n"
+    path.write_text(head + sep + rest, encoding="utf-8")
+
+
+def set_value(section: str, key: str, value: str, path: Path = CONFIG_PATH) -> None:
+    """Set `key = "value"` inside `[section]`, keeping comments and layout; adds the key/section if missing."""
+    write_default_config(path)
+    text = path.read_text(encoding="utf-8")
+    line = f'{key} = "{value}"'
+    m = re.search(rf"^\[{re.escape(section)}\][^\n]*\n", text, re.M)
+    if not m:
+        path.write_text(text.rstrip("\n") + f"\n\n[{section}]\n{line}\n", encoding="utf-8")
+        return
+    start = m.end()
+    nxt = re.search(r"^\[", text[start:], re.M)
+    end = start + nxt.start() if nxt else len(text)
+    body = text[start:end]
+    pat = re.compile(rf"^{re.escape(key)}\s*=[^\n]*$", re.M)
+    body = pat.sub(lambda _: line, body, count=1) if pat.search(body) else body.rstrip("\n") + f"\n{line}\n" + ("\n" if nxt else "")
+    path.write_text(text[:start] + body + text[end:], encoding="utf-8")
 
 
 def write_default_config(path: Path = CONFIG_PATH) -> bool:

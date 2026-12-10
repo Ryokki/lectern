@@ -9,6 +9,10 @@ import subprocess
 from pathlib import Path
 
 
+class NeedsLogin(RuntimeError):
+    """The site refused an anonymous download (e.g. YouTube's "confirm you're not a bot")."""
+
+
 class MediaError(RuntimeError):
     pass
 
@@ -48,6 +52,61 @@ def is_url(s: str) -> bool:
     return bool(re.match(r"^https?://", s))
 
 
+NODE_MIN = 22          # yt-dlp's minimum for node
+
+
+def _node_version(path: str) -> int:
+    try:
+        out = subprocess.run([path, "--version"], capture_output=True, text=True, timeout=5).stdout
+        return int(out.strip().lstrip("v").split(".")[0])
+    except Exception:
+        return 0
+
+
+def _find_node() -> str | None:
+    """A node >= NODE_MIN: the one on PATH, Homebrew's, or the newest installed through nvm."""
+    candidates = [shutil.which("node"), "/opt/homebrew/bin/node", "/usr/local/bin/node"]
+    nvm = Path("~/.nvm/versions/node").expanduser()
+    if nvm.is_dir():
+        candidates += [str(p / "bin" / "node") for p in sorted(nvm.iterdir(), reverse=True,
+                       key=lambda p: tuple(int(x) for x in re.findall(r"\d+", p.name)))]
+    for c in candidates:
+        if c and Path(c).exists() and _node_version(c) >= NODE_MIN:
+            return c
+    return None
+
+
+def js_runtimes() -> dict[str, dict]:
+    """JavaScript runtimes yt-dlp can use to solve YouTube's challenges (by default it only tries deno)."""
+    found: dict[str, dict] = {}
+    if shutil.which("deno"):
+        found["deno"] = {}
+    if node := _find_node():
+        found["node"] = {"path": node}
+    if shutil.which("bun"):
+        found["bun"] = {}
+    return found
+
+
+class _YtdlpLog:
+    """Keep yt-dlp's warnings so a failure can say *why* (e.g. no JS runtime) instead of a generic error."""
+
+    def __init__(self):
+        self.warnings: list[str] = []
+
+    def debug(self, msg: str) -> None:
+        pass
+
+    def info(self, msg: str) -> None:
+        pass
+
+    def warning(self, msg: str) -> None:
+        self.warnings.append(msg.removeprefix("WARNING: ").strip())
+
+    def error(self, msg: str) -> None:
+        pass
+
+
 def download(url: str, dest: Path, source_lang: str = "en", cookies_from_browser: str = "") -> dict:
     """Download video + metadata + *human* captions (never auto-generated). Returns info dict."""
     import yt_dlp
@@ -55,7 +114,9 @@ def download(url: str, dest: Path, source_lang: str = "en", cookies_from_browser
     dest.mkdir(parents=True, exist_ok=True)
     lang = source_lang.lower()[:2]
     opts = {
-        "format": "bv*[height<=1080]+ba/b[height<=1080]/bv*+ba/b",
+        # H.264 + AAC first: plays in every browser (Safari on M1/M2 has no AV1) and burns fastest
+        "format": ("bv*[height<=1080][vcodec^=avc1]+ba[acodec^=mp4a]/bv*[height<=1080][vcodec^=avc1]+ba"
+                   "/bv*[height<=1080]+ba/b[height<=1080]/bv*+ba/b"),
         "merge_output_format": "mp4",
         "outtmpl": str(dest / "video.%(ext)s"),
         "writesubtitles": True,
@@ -64,13 +125,31 @@ def download(url: str, dest: Path, source_lang: str = "en", cookies_from_browser
         "subtitlesformat": "vtt/best",
         "noplaylist": True,
         "quiet": True,
-        "no_warnings": True,
         "noprogress": True,
+        "js_runtimes": js_runtimes(),
     }
+    log = _YtdlpLog()
+    opts["logger"] = log
     if cookies_from_browser:
         opts["cookiesfrombrowser"] = (cookies_from_browser,)
-    with yt_dlp.YoutubeDL(opts) as ydl:
-        info = ydl.extract_info(url, download=True)
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(url, download=True)
+    except yt_dlp.utils.DownloadError as e:
+        msg = str(e)
+        if re.search(r"not a bot|Sign in to confirm|--cookies|login required|members-only", msg, re.I):
+            hint = (f"已使用 {cookies_from_browser} 的登录状态仍被拒绝：请先在该浏览器里打开并登录 YouTube，再重试。"
+                    if cookies_from_browser else
+                    "需要借用浏览器的登录状态：在工作台失败提示里选择浏览器后重试，"
+                    "或在 ~/.config/lectern/config.toml 设置 cookies_from_browser = \"chrome\"。")
+            raise NeedsLogin(f"网站要求登录验证（YouTube：确认你不是机器人）。{hint}") from None
+        msg = msg.removeprefix("ERROR: ").strip()
+        if "format is not available" in msg and not opts["js_runtimes"]:
+            msg += f"\n没有找到可用的 JavaScript 运行时（YouTube 现在需要它才能拿到视频流）：brew install deno，或安装 node {NODE_MIN}+"
+        relevant = [w for w in log.warnings if re.search(r"javascript|challenge|n challenge|signature|sabr|po token|cookies", w, re.I)]
+        if relevant:
+            msg += "\nyt-dlp: " + "\nyt-dlp: ".join(dict.fromkeys(relevant[-3:]))
+        raise MediaError(msg) from None
     info = info or {}
     video = next((p for p in dest.glob("video.*") if p.suffix in (".mp4", ".mkv", ".webm")), None)
     if video is None:

@@ -7,6 +7,8 @@ Chinese style guide for technical lecture subtitles:
 - Resolve vague pronouns ("it", "this", "that one") when the referent is clear from context.
 - Keep identifiers, code, commands, file names, API names, numbers and units exactly as written.
 - Terms Chinese engineers normally say in English (e.g. mmap, cache line, LRU-K, B+ tree, Kafka) stay in English.
+- Keep people's names in their original spelling (Michael Nygard, Dave Farley), never transliterate them
+  (not 迈克尔·尼加德); the same person must be written the same way throughout.
 - Do not add parenthetical English after Chinese terms; the English line is shown right below.
 - Drop filler ("you know", "kind of", "okay so") unless it carries meaning. Keep jokes and tone.
 - Prefer "我们来看" over "让我们来看一下"; avoid stiff "被"-passives, "进行+动词", "的的" chains, overly long modifiers.
@@ -27,7 +29,8 @@ For each Term return:
 - "target": the standard {target_language} rendering used by practitioners
 - "keep_source": true if Chinese practitioners normally just say the English form: product/project names (Kafka,
   BusTub), API/system-call/identifier names (mmap, sendfile), and acronyms they pronounce as acronyms (DMA, CPU, TCP,
-  SSD, LRU-K). false for concepts with an established Chinese term (throughput → 吞吐量, buffer pool → 缓冲池)
+  SSD, LRU-K), and people's names (Michael Nygard, David Parnas: "target" is the name itself, never a
+  transliteration). false for concepts with an established Chinese term (throughput → 吞吐量, buffer pool → 缓冲池)
 - "explanation": one short sentence in {target_language} explaining it for a learner
 - "aliases": spellings that appear in THIS transcript but are mis-heard/variant forms of the Term (may be empty)
 - "first_id": id of the first sentence where it appears
@@ -84,14 +87,19 @@ Glossary:
 {glossary}
 
 For each sentence you get the source and a draft translation. Revise a draft only if it has:
-- an ACCURACY problem: mistranslation, omission, addition, wrong technical meaning, wrong/ inconsistent glossary term;
-  quote the source words that prove it;
+- an ACCURACY problem: a learner reading the draft would come away with a different point than the speaker made:
+  wrong fact or technical concept, reversed or broken logic, something the speaker said is missing, something they
+  did not say is added, wrong/inconsistent glossary term. Quote the source words that prove it;
 - a READABILITY problem: translationese, English word order, unclear reference, stiff or overly long phrasing.
-Keep good drafts unchanged (leave them out). Do not "improve" for taste. A readability revision must keep exactly the
-same information as the source: never add explanations, details or terms that the speaker did not say.
-ACCURACY means a learner would understand something different from what the speaker meant; a natural rendering that
-conveys the meaning (e.g. "result of foo" → "foo 的返回值") is NOT an accuracy problem. Never replace a glossary
-rendering. Only list sentences you actually change; if you conclude a draft is fine, leave it out entirely.
+Judge meaning from the context of the talk, not from a dictionary sense of each word. Subtitles are a free
+translation: choosing a natural near-synonym, narrowing or widening a word's shade to fit the context, or dropping
+filler is NOT an accuracy problem. Example of a revision you must NOT make: "systems that are unpleasant and
+inconsistent" drafted as "系统变得难用又不一致" → changing 难用 to 令人不悦 because "unpleasant literally means 令人不悦";
+in a talk about software design "难用" is what the speaker means, and the draft reads better.
+Never make a draft more literal or stiffer than it was. If the only fix you can name is a word swap with roughly the
+same meaning, leave the draft alone. A readability revision must keep exactly the same information as the source:
+never add explanations, details or terms that the speaker did not say. Never replace a glossary rendering.
+Only list sentences you actually change; if you conclude a draft is fine, leave it out entirely.
 
 Return JSON: {{"revisions": [{{"id": 3, "text": "revised translation", "kind": "accuracy|readability", "reason": "short reason, quoting source"}}]}}
 """

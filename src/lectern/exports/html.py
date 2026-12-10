@@ -13,9 +13,19 @@ from ..glossary import GlossaryView
 from ..layout import display_target
 from ..model import Content
 from .notes import lesson_terms
+from ..subtitle_styles import SubtitleStyle
 
 
-def write_html(content: Content, view: GlossaryView, path: Path, lesson_dir: Path, course: str | None) -> None:
+def write_html(content: Content, view: GlossaryView, path: Path, lesson_dir: Path, course: str | None,
+               style: SubtitleStyle | None = None) -> None:
+    video = os.path.relpath(lesson_dir / content.media.video_file, path.parent)
+    path.write_text(render_html(content, view, course, video, style=style), encoding="utf-8")
+
+
+def render_html(content: Content, view: GlossaryView, course: str | None, video: str, home: str = "",
+                style: SubtitleStyle | None = None, styles: list[dict] | None = None, api: str = "") -> str:
+    """The study page. `video` is the src for the player; `home` (optional) links back to the workbench;
+    `styles` + `api` (workbench only) let the learner switch this Lesson's Subtitle Style from the page."""
     m = content.media
     first_time = {}
     for s in content.sentences:
@@ -24,13 +34,15 @@ def write_html(content: Content, view: GlossaryView, path: Path, lesson_dir: Pat
     data = {
         "title": m.title, "url": m.url, "channel": m.channel, "duration": m.duration, "course": course,
         "theme": content.theme,
-        "video": os.path.relpath(lesson_dir / m.video_file, path.parent),
+        "video": video, "home": home, "subtitle_style": style.to_dict() if style else None,
+        "styles": styles or [], "api": api,
         "chapters": [asdict(c) for c in content.chapters],
         "sentences": [{
             "id": s.id, "start": round(s.start, 2), "end": round(s.end, 2), "source": s.source, "target": s.target,
             "flags": s.flags, "source_original": s.source_original, "correction_note": s.correction_note,
             "segments": [{"start": round(g.start, 2), "end": round(g.end, 2), "source": g.source, "target": display_target(g.target)}
                          for g in s.segments],
+            "words": [[w.text, round(w.start, 2), round(w.end, 2)] for w in s.words],
         } for s in content.sentences],
         "terms": [{"source": t.source, "target": t.target, "keep_source": t.keep_source, "status": t.status,
                    "explanation": t.explanation, "first": first_time.get(t.key)}
@@ -38,5 +50,4 @@ def write_html(content: Content, view: GlossaryView, path: Path, lesson_dir: Pat
     }
     template = resources.files("lectern.assets").joinpath("lesson.html").read_text(encoding="utf-8")
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
-    page = template.replace("__TITLE__", html.escape(m.title)).replace("__DATA__", payload)
-    path.write_text(page, encoding="utf-8")
+    return template.replace("__TITLE__", html.escape(m.title)).replace("__DATA__", payload)

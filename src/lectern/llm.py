@@ -50,11 +50,18 @@ class LLM:
             return None
         return self.cache_dir / "llm" / f"{key}.json"
 
-    def chat_json(self, system: str, user: str, *, model: str | None = None,
+    def chat_json(self, system: str, user: str, *, model: str | None = None, thinking: str | None = None,
                   temperature: float = 0.3, validate=None, attempts: int = 3):
         """Ask for a JSON object. `validate(obj)` may raise ValueError to trigger a retry."""
         model = model or self.cfg.model
-        key = hashlib.sha256(json.dumps([model, system, user, temperature]).encode()).hexdigest()[:32]
+        thinking = self.cfg.thinking if thinking is None else thinking
+        extra: dict = {}
+        if thinking == "off":
+            extra["extra_body"] = {"thinking": {"type": "disabled"}}
+        elif thinking:
+            extra["extra_body"] = {"thinking": {"type": "enabled"}}
+            extra["reasoning_effort"] = thinking
+        key = hashlib.sha256(json.dumps([model, thinking, system, user, temperature]).encode()).hexdigest()[:32]
         cache = self._cache_path(key)
         if cache and cache.exists():
             obj = json.loads(cache.read_text(encoding="utf-8"))
@@ -74,6 +81,7 @@ class LLM:
                     messages=messages,
                     temperature=temperature,
                     response_format={"type": "json_object"},
+                    **extra,
                 )
                 self.calls += 1
                 if resp.usage:

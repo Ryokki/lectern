@@ -7,36 +7,60 @@
 <style>
 :root {
   --bg: #f7f6f3; --panel: #ffffff; --text: #1d1d1f; --muted: #6e6e73; --faint: #a1a1a6;
-  --line: #e6e4df; --accent: #c2410c; --accent-soft: #fff1e8; --active: #fff7d6; --mark: #fde68a;
-  --warn: #b45309; --chip: #f0eee9; --overlay-zh: #ffe14d; --overlay-en: #ffffff;
-  --radius: 10px;
+  --line: #e6e4df; --line-strong: #d6d3cc; --accent: #c2410c; --accent-soft: #fff1e8; --active: #fff7d6; --mark: #fde68a;
+  --warn: #b45309; --chip: #f0eee9; --overlay-zh: #ffe14d; --overlay-en: #ffffff; --shadow: 0 8px 28px rgba(0,0,0,.14);
+  --radius: 10px; --pad: 22px; --tfs: 15.5px; --side-w: 440px;
   --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Hiragino Sans GB", sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #141414; --panel: #1c1c1e; --text: #ececec; --muted: #9a9aa0; --faint: #66666b;
-    --line: #2c2c2e; --accent: #fb923c; --accent-soft: #3a2414; --active: #2e2a17; --mark: #5c4a12;
-    --warn: #fbbf24; --chip: #2a2a2c;
+    --line: #2c2c2e; --line-strong: #3a3a3d; --accent: #fb923c; --accent-soft: #3a2414; --active: #2e2a17; --mark: #5c4a12;
+    --warn: #fbbf24; --chip: #2a2a2c; --shadow: 0 8px 28px rgba(0,0,0,.5);
   }
 }
 :root[data-theme="dark"] {
   --bg: #141414; --panel: #1c1c1e; --text: #ececec; --muted: #9a9aa0; --faint: #66666b;
-  --line: #2c2c2e; --accent: #fb923c; --accent-soft: #3a2414; --active: #2e2a17; --mark: #5c4a12;
-  --warn: #fbbf24; --chip: #2a2a2c;
+  --line: #2c2c2e; --line-strong: #3a3a3d; --accent: #fb923c; --accent-soft: #3a2414; --active: #2e2a17; --mark: #5c4a12;
+  --warn: #fbbf24; --chip: #2a2a2c; --shadow: 0 8px 28px rgba(0,0,0,.5);
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; }
 body { background: var(--bg); color: var(--text); font: 15px/1.6 var(--font); }
-button { font: inherit; color: inherit; }
-.app { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr); height: 100vh; }
-.left { display: flex; flex-direction: column; min-width: 0; border-right: 1px solid var(--line); overflow: auto; }
-.right { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--panel); }
-header { padding: 18px 22px 10px; }
-h1 { font-size: 19px; line-height: 1.35; margin: 0 0 4px; }
-.meta { color: var(--muted); font-size: 13px; }
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+a { color: inherit; }
+
+/* ---------- layout: main | resizer | side ---------- */
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 7px min(var(--side-w), 70vw); height: 100vh; }
+.app.side-closed { grid-template-columns: minmax(0, 1fr); }
+.app.side-closed .resizer, .app.side-closed .side { display: none; }
+.main { display: flex; flex-direction: column; min-width: 0; overflow: auto; }
+.resizer { cursor: col-resize; position: relative; touch-action: none; }
+.resizer::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 1px; background: var(--line); transition: background .15s, width .15s, left .15s; }
+.resizer:hover::after, .resizer.drag::after { background: var(--accent); width: 3px; left: 2px; }
+body.resizing { cursor: col-resize; user-select: none; }
+body.resizing video { pointer-events: none; }
+
+/* ---------- top bar ---------- */
+.topbar { display: flex; align-items: center; gap: 10px; padding: 12px var(--pad) 10px; min-width: 0; }
+.topbar .ttl { flex: 1; min-width: 0; }
+.topbar h1 { font-size: 17px; line-height: 1.35; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .meta a { color: var(--muted); }
-.player { position: relative; background: #000; margin: 0 22px; border-radius: var(--radius); overflow: hidden; }
-video { display: block; width: 100%; max-height: 70vh; background: #000; }
+.back { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; }
+
+/* ---------- player: sized to the video's aspect, never taller than the window allows ---------- */
+.stage { padding: 0 var(--pad); }
+.player { position: relative; background: #000; border-radius: var(--radius); overflow: hidden; margin: 0 auto;
+  aspect-ratio: var(--ar, 16 / 9); width: min(100%, calc((100vh - var(--chrome, 150px)) * var(--arn, 1.7778)));
+  container-type: inline-size; }
+.player video { display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.player:fullscreen { width: 100vw; height: 100vh; aspect-ratio: auto; border-radius: 0; }
+.player:-webkit-full-screen { width: 100vw; height: 100vh; aspect-ratio: auto; border-radius: 0; }
+.missing { color: #ddd; padding: 60px 20px; text-align: center; }
 .overlay { position: absolute; left: 4%; right: 4%; bottom: 9%; text-align: center; pointer-events: none;
   text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; }
 .overlay .zh, .overlay .en { display: table; margin-left: auto; margin-right: auto; padding: 0 .4em;
@@ -44,43 +68,91 @@ video { display: block; width: 100%; max-height: 70vh; background: #000; }
 .overlay .zh:empty, .overlay .en:empty { display: none; }
 .overlay .zh { color: var(--overlay-zh); font-weight: 700; font-size: clamp(15px, 2.3vw, 30px); line-height: 1.3; }
 .overlay .en { color: var(--overlay-en); font-size: clamp(12px, 1.6vw, 21px); line-height: 1.3; margin-top: 2px; }
+/* a Subtitle Style: sizes are px at 1080p, scaled to the player width (16:9 → 1920 wide);
+   keep clear of the native control bar (~48px), which a burned video doesn't have */
+.overlay.styled { --u: calc(100cqw / 1920); bottom: max(calc(var(--mv) * var(--u)), 50px); text-shadow: none; }
+.overlay.styled .zh, .overlay.styled .en { background: none; border-radius: 0; padding: 0; margin-top: 0; line-height: 1.22;
+  font-size: calc(var(--fs) * var(--u)); letter-spacing: calc(var(--sp) * var(--u));
+  -webkit-text-stroke: calc(var(--ol) * 2 * var(--u)) var(--oc); paint-order: stroke fill;
+  text-shadow: calc(var(--sh) * var(--u)) calc(var(--sh) * var(--u)) 0 rgba(0,0,0,.5); }
+.overlay.styled.box .zh, .overlay.styled.box .en { background: rgba(0,0,0,.62); padding: 0 .3em; -webkit-text-stroke: 0; text-shadow: none; }
+.overlay.split { top: calc(var(--mv) * var(--u)); display: flex; flex-direction: column; justify-content: space-between; }
+.overlay.split .zh:empty, .overlay.split .en:empty { display: table; visibility: hidden; }
+/* 逐词: words not yet spoken are dimmed; no motion, so the eye is led rather than pulled */
+.w { transition: opacity .12s linear; }
+.kara .w.next { opacity: .42; }
+.s.cur .en .w.now { color: var(--text); text-decoration: underline 2px var(--accent); text-underline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .w { transition: none; } }
 .player.hide-zh .overlay .zh, .player.hide-en .overlay .en, .player.hide-sub .overlay { display: none; }
-.missing { color: #ddd; padding: 60px 20px; text-align: center; }
-.controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 22px; align-items: center; }
-.btn { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 4px 12px;
-  font-size: 13px; cursor: pointer; }
+
+/* ---------- controls ---------- */
+.controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px var(--pad); align-items: center; }
+.controls .grow { flex: 1; }
+.btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line-strong); background: var(--panel);
+  border-radius: 8px; padding: 5px 10px; font-size: 13px; cursor: pointer; min-height: 32px; transition: border-color .15s, background .15s; }
 .btn:hover { border-color: var(--faint); }
+.btn.icon { padding: 5px 7px; }
 .btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
-.seg button { border: 0; background: var(--panel); padding: 4px 11px; font-size: 13px; cursor: pointer; }
-.seg button.on { background: var(--accent-soft); color: var(--accent); }
-.hint { color: var(--faint); font-size: 12px; }
-.theme { padding: 6px 22px 22px; color: var(--muted); font-size: 14px; }
-.chapters { padding: 0 22px 28px; }
-.chapters h2, .side h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 0 8px; }
-.chap { display: grid; grid-template-columns: 54px 1fr; gap: 6px 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+select.btn { padding-right: 6px; }
+.seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; min-height: 32px; }
+.seg button { border: 0; background: var(--panel); padding: 4px 10px; font-size: 13px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.stylenote { margin: 0 var(--pad) 8px; font-size: 13px; color: var(--warn); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+/* ---------- popover (display settings, shortcuts) ---------- */
+.pop { position: relative; }
+.pop-panel { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 20; width: 280px; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 14px; display: none; }
+.pop.open .pop-panel { display: block; }
+.pop-panel h3 { margin: 0 0 10px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; font-size: 13.5px; }
+.opt:last-child { margin-bottom: 0; }
+.keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 13px; }
+kbd { font: 12px ui-monospace, Menlo, monospace; background: var(--chip); border: 1px solid var(--line-strong); border-bottom-width: 2px;
+  border-radius: 5px; padding: 0 6px; text-align: center; }
+
+/* ---------- info: summary + chapters, each collapsible ---------- */
+.info { padding: 2px var(--pad) 48px; }
+details.sec { border-top: 1px solid var(--line); }
+details.sec > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 12px 0;
+  font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: .02em; user-select: none; }
+details.sec > summary::-webkit-details-marker { display: none; }
+details.sec > summary .chev { transition: transform .18s; }
+details.sec[open] > summary .chev { transform: rotate(90deg); }
+details.sec > summary:hover { color: var(--text); }
+.summary-text { color: var(--muted); font-size: 14px; margin: -4px 0 14px; max-width: 860px; }
+.chap { display: grid; grid-template-columns: 54px 1fr; gap: 2px 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
 .chap:hover { background: var(--chip); }
 .chap.cur { background: var(--accent-soft); }
 .chap .t { color: var(--accent); font-variant-numeric: tabular-nums; font-size: 13px; padding-top: 2px; }
 .chap .title { font-weight: 600; }
 .chap .sum { grid-column: 2; color: var(--muted); font-size: 13.5px; }
-.tabs { display: flex; gap: 4px; padding: 12px 14px 0; border-bottom: 1px solid var(--line); }
-.tab { border: 0; background: none; padding: 8px 12px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; }
+.app.no-info .info { display: none; }
+
+/* ---------- side: transcript / terms ---------- */
+.side { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--panel); }
+.sidehead { display: flex; align-items: flex-end; gap: 4px; padding: 8px 10px 0 14px; border-bottom: 1px solid var(--line); }
+.tab { border: 0; background: none; padding: 8px 10px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .tab.on { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+.sidehead .grow { flex: 1; }
+.sidehead .btn { border-color: transparent; background: none; margin-bottom: 5px; }
+.sidehead .btn:hover { background: var(--chip); }
 .tools { display: flex; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); align-items: center; }
-.tools input { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 6px 10px; font: inherit; color: inherit; }
+.tools input { flex: 1; min-width: 0; border: 1px solid var(--line-strong); background: var(--bg); border-radius: 8px; padding: 6px 10px; }
+.rightwrap { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .scroll { flex: 1; overflow: auto; min-height: 0; padding: 4px 0 40vh; }
-.chead { padding: 18px 18px 6px; position: sticky; top: 0; background: var(--panel); z-index: 1; border-bottom: 1px solid var(--line); }
-.chead b { font-size: 15px; }
-.chead span { color: var(--muted); font-size: 12.5px; margin-left: 8px; }
-.s { display: grid; grid-template-columns: 46px 1fr; gap: 0 10px; padding: 7px 18px; cursor: pointer; border-left: 3px solid transparent; }
+.chead { padding: 16px 18px 6px; position: sticky; top: 0; background: var(--panel); z-index: 1; border-bottom: 1px solid var(--line); }
+.chead b { font-size: 14.5px; }
+.chead span { color: var(--muted); font-size: 12px; margin-left: 8px; }
+.s { display: grid; grid-template-columns: 44px 1fr; gap: 0 10px; padding: 7px 18px 7px 15px; cursor: pointer; border-left: 3px solid transparent; }
 .s:hover { background: var(--chip); }
 .s.cur { background: var(--active); border-left-color: var(--accent); }
 .s .t { color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; padding-top: 3px; }
-.s .zh { font-size: 15.5px; }
-.s .en { color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+.s .zh { font-size: var(--tfs); }
+.s .en { color: var(--muted); font-size: calc(var(--tfs) - 2px); line-height: 1.5; }
 .scroll.only-zh .en, .scroll.only-en .zh { display: none; }
-.scroll.only-en .en { color: var(--text); font-size: 15px; }
+.scroll.only-en .en { color: var(--text); font-size: calc(var(--tfs) - .5px); }
 .flag { display: inline-block; font-size: 11px; color: var(--warn); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; margin-left: 6px; vertical-align: 1px; cursor: help; }
 mark { background: var(--mark); color: inherit; border-radius: 2px; }
 .s.hidden { display: none; }
@@ -91,61 +163,98 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; }
 .term .tgt { color: var(--accent); margin-left: 8px; }
 .term .cand { color: var(--faint); font-size: 12px; margin-left: 6px; }
 .term .exp { color: var(--muted); font-size: 13.5px; }
-.follow { position: absolute; right: 18px; bottom: 18px; display: none; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
-.rightwrap { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.follow { position: absolute; right: 18px; bottom: 18px; box-shadow: var(--shadow); }
 .empty { color: var(--muted); padding: 24px 18px; }
+
+/* ---------- narrow screens: stacked, video stays on top ---------- */
 @media (max-width: 900px) {
-  .app { grid-template-columns: 1fr; height: auto; }
-  .left { border-right: 0; overflow: visible; }
-  .player { margin: 0 16px; position: sticky; top: 0; z-index: 5; }
-  header, .controls, .theme, .chapters { padding-left: 16px; padding-right: 16px; }
-  .right { height: 80vh; }
-  .chapters { display: none; }
+  :root { --pad: 14px; }
+  .app, .app.side-closed { grid-template-columns: 1fr; height: auto; }
+  .resizer, .side-toggle { display: none !important; }
+  .main { overflow: visible; }
+  .stage { position: sticky; top: 0; z-index: 5; background: var(--bg); padding-top: 4px; padding-bottom: 4px; }
+  .player { width: 100%; }
+  .side { height: 75vh; border-top: 1px solid var(--line); }
+  .app.side-closed .side { display: flex; }
+  .info { padding-bottom: 16px; }
+  .hide-narrow { display: none !important; }
+  .btn, .seg { min-height: 40px; }
 }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 </style>
 </head>
 <body>
-<div class="app">
-  <div class="left">
-    <header>
-      <h1 id="title"></h1>
-      <div class="meta" id="meta"></div>
-    </header>
-    <div class="player" id="player">
-      <video id="video" controls preload="metadata" playsinline></video>
-      <div class="overlay" id="overlay"><div class="zh" id="ozh"></div><div class="en" id="oen"></div></div>
+<div class="app" id="app">
+  <div class="main" id="main">
+    <div class="topbar">
+      <div class="ttl"><h1 id="title"></h1><div class="meta" id="meta"></div></div>
     </div>
-    <div class="controls">
-      <div class="seg" id="subMode">
-        <button data-v="both" class="on">双语字幕</button><button data-v="zh">中</button><button data-v="en">英</button><button data-v="off">关</button>
+    <div class="stage">
+      <div class="player" id="player">
+        <video id="video" controls controlslist="nofullscreen" disablepictureinpicture preload="metadata" playsinline></video>
+        <div class="overlay" id="overlay"><div class="zh" id="ozh"></div><div class="en" id="oen"></div></div>
       </div>
-      <button class="btn" id="replay" title="R">⟲ 重听这句</button>
-      <button class="btn" id="loop" title="L">循环这句</button>
-      <select class="btn" id="rate" title="播放速度">
-        <option value="0.75">0.75×</option><option value="0.85">0.85×</option><option value="1" selected>1×</option>
-        <option value="1.25">1.25×</option><option value="1.5">1.5×</option>
-      </select>
-      <button class="btn" id="themeBtn" title="切换深浅色">◐</button>
-      <span class="hint">空格 播放/暂停 · ←/→ 上/下一句 · R 重听 · L 循环</span>
     </div>
-    <div class="theme" id="themeText"></div>
-    <div class="chapters"><h2>章节</h2><div id="chapters"></div></div>
+    <div class="controls" id="controls">
+      <div class="seg" id="subMode" role="group" aria-label="视频字幕">
+        <button data-v="both" class="on">双语</button><button data-v="zh">中</button><button data-v="en">英</button><button data-v="off">关</button>
+      </div>
+      <button class="btn" id="replay" title="重听这句（R）"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>重听</button>
+      <button class="btn" id="loop" title="循环这句（L）" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>循环</button>
+      <button class="btn" id="karaBtn" title="英文逐词跟随发音（W）" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>逐词</button>
+      <select class="btn" id="rate" title="播放速度" aria-label="播放速度">
+        <option value="0.75">0.75×</option><option value="0.85">0.85×</option><option value="1" selected>1×</option>
+        <option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option>
+      </select>
+      <select class="btn" id="styleSel" title="字幕样式（只改这节课）" aria-label="字幕样式" hidden></select>
+      <span class="grow"></span>
+      <button class="btn icon" id="fsBtn" title="全屏，保留字幕（F）" aria-label="全屏"><svg class="i" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
+      <div class="pop" id="viewPop">
+        <button class="btn icon" id="viewBtn" title="显示设置" aria-label="显示设置" aria-haspopup="true" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg></button>
+        <div class="pop-panel" role="dialog" aria-label="显示设置">
+          <h3>显示设置</h3>
+          <div class="opt"><span>页面边距</span><div class="seg" id="padMode"><button data-v="12">紧凑</button><button data-v="22">标准</button><button data-v="40">宽松</button></div></div>
+          <div class="opt"><span>字幕稿字号</span><div class="seg" id="fontMode"><button data-v="14">小</button><button data-v="15.5">中</button><button data-v="17.5">大</button><button data-v="20">特大</button></div></div>
+          <div class="opt hide-narrow"><span>右侧字幕稿</span><div class="seg" id="sideMode"><button data-v="open">显示</button><button data-v="closed">收起</button></div></div>
+          <div class="opt"><span>概要和章节</span><div class="seg" id="infoMode"><button data-v="show">显示</button><button data-v="hide">隐藏</button></div></div>
+          <div class="opt"><span>深浅色</span><div class="seg" id="themeMode"><button data-v="">跟随系统</button><button data-v="light">浅</button><button data-v="dark">深</button></div></div>
+        </div>
+      </div>
+      <div class="pop" id="keyPop">
+        <button class="btn icon" id="keyBtn" title="快捷键" aria-label="快捷键" aria-haspopup="true" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg></button>
+        <div class="pop-panel" role="dialog" aria-label="快捷键"><h3>快捷键</h3><div class="keys">
+          <kbd>空格</kbd><span>播放 / 暂停</span><kbd>← →</kbd><span>上一句 / 下一句</span><kbd>R</kbd><span>重听这句</span>
+          <kbd>L</kbd><span>循环这句</span><kbd>W</kbd><span>英文逐词跟随（开 / 关）</span><kbd>S</kbd><span>切换视频字幕：双语 → 中 → 英 → 关</span><kbd>F</kbd><span>全屏</span>
+          <kbd>T</kbd><span>收起 / 展开右侧字幕稿</span><kbd>[ ]</kbd><span>减速 / 加速</span><kbd>/</kbd><span>搜索字幕稿</span></div></div>
+      </div>
+      <button class="btn icon side-toggle" id="sideBtn" title="收起 / 展开字幕稿（T）" aria-label="收起或展开字幕稿"><svg class="i" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg></button>
+    </div>
+    <div class="stylenote" id="styleNote" hidden></div>
+    <div class="info">
+      <details class="sec" id="secTheme" open><summary><svg class="i chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>这一讲讲什么</summary><div class="summary-text" id="themeText"></div></details>
+      <details class="sec" id="secChap" open><summary><svg class="i chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>章节</summary><div id="chapters" style="padding-bottom:12px"></div></details>
+    </div>
   </div>
-  <div class="right">
-    <div class="tabs">
+  <div class="resizer" id="resizer" role="separator" aria-orientation="vertical" aria-label="拖动调整字幕稿宽度，双击恢复" title="拖动调整宽度 · 双击恢复" tabindex="0"></div>
+  <aside class="side" id="side">
+    <div class="sidehead">
       <button class="tab on" data-tab="transcript">字幕稿</button>
       <button class="tab" data-tab="terms">术语</button>
+      <span class="grow"></span>
+      <button class="btn icon" id="fontDown" title="字号小一点" aria-label="字幕稿字号小一点">A−</button>
+      <button class="btn icon" id="fontUp" title="字号大一点" aria-label="字幕稿字号大一点">A+</button>
+      <button class="btn icon side-toggle" id="sideClose" title="收起（T）" aria-label="收起字幕稿"><svg class="i" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/><path d="m8 9 3 3-3 3"/></svg></button>
     </div>
     <div class="tools" id="tools">
-      <input id="search" type="search" placeholder="搜索中英文…">
-      <div class="seg" id="textMode"><button data-v="both" class="on">双语</button><button data-v="zh">中</button><button data-v="en">英</button></div>
+      <input id="search" type="search" placeholder="搜索中英文…（/）" aria-label="搜索字幕稿">
+      <div class="seg" id="textMode" role="group" aria-label="字幕稿语言"><button data-v="both" class="on">双语</button><button data-v="zh">中</button><button data-v="en">英</button></div>
     </div>
     <div class="rightwrap">
       <div class="scroll" id="transcript"></div>
       <div class="scroll terms" id="terms" hidden></div>
-      <button class="btn follow" id="followBtn">↓ 回到当前位置</button>
+      <button class="btn follow" id="followBtn" hidden>↓ 回到当前位置</button>
     </div>
-  </div>
+  </aside>
 </div>
 <script id="lesson-data" type="application/json">__DATA__</script>
 <script>
@@ -163,10 +272,11 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; }
   // ---------- header ----------
   document.title = D.title;
   $("title").textContent = D.title;
-  $("meta").innerHTML = [D.channel && esc(D.channel), D.duration && fmt(D.duration),
+  $("meta").innerHTML = [D.home && `<a class="back" href="${esc(D.home)}">← 工作台</a>`, D.channel && esc(D.channel), D.duration && fmt(D.duration),
     D.url && `<a href="${esc(D.url)}" target="_blank" rel="noopener">原视频</a>`, D.course && "课程：" + esc(D.course)]
     .filter(Boolean).join(" · ");
   $("themeText").textContent = D.theme || "";
+  if (!D.theme) $("secTheme").hidden = true;
 
   // ---------- video ----------
   const video = $("video");
@@ -179,6 +289,22 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; }
   const S = D.sentences;
   const segs = [];
   S.forEach((s, i) => s.segments.forEach((g) => segs.push({ ...g, si: i })));
+  // word timings for a piece of text, only when they spell exactly that text (else fall back to plain text)
+  const norm = (x) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  const wordsFor = (words, text, t0, t1) => {
+    const ws = (words || []).filter((w) => w[1] >= t0 - 0.06 && w[2] <= t1 + 0.06);
+    return ws.length && norm(ws.map((w) => w[0]).join("")) === norm(text) ? ws : null;
+  };
+  segs.forEach((g) => { g.words = wordsFor(S[g.si].words, g.source, g.start, g.end); });
+  S.forEach((s) => { s.wordsOk = s.words?.length ? wordsFor(s.words, s.source, s.start, s.end) : null; });
+  // one wrapper span: the overlay lines are display:table, which drops whitespace-only text between its children
+  const wordSpans = (ws) => `<span class="wl">${ws.map((w) => `<span class="w next">${esc(w[0])}</span>`).join(" ")}</span>`;
+  const markWords = (el, ws, t) => {
+    const spans = el.firstElementChild?.classList.contains("wl") ? el.firstElementChild.children : [];
+    for (let k = 0; k < ws.length && k < spans.length; k++) {
+      const c = spans[k].classList; c.toggle("next", t < ws[k][1]); c.toggle("now", t >= ws[k][1] && t < ws[k][2] + 0.05);
+    }
+  };
   const findIdx = (arr, t) => { let lo = 0, hi = arr.length - 1, ans = -1;
     while (lo <= hi) { const mid = (lo + hi) >> 1; if (arr[mid].start <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
     return ans; };
@@ -234,17 +360,94 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; }
   };
   segGroup("subMode", "sub", (v) => { const p = $("player"); p.classList.toggle("hide-zh", v === "en"); p.classList.toggle("hide-en", v === "zh"); p.classList.toggle("hide-sub", v === "off"); });
   segGroup("textMode", "text", (v) => { tr.classList.toggle("only-zh", v === "zh"); tr.classList.toggle("only-en", v === "en"); });
-  $("rate").addEventListener("change", (e) => { video.playbackRate = +e.target.value; });
-  $("themeBtn").addEventListener("click", () => {
-    const dark = matchMedia("(prefers-color-scheme: dark)").matches;
-    const cur = document.documentElement.dataset.theme || (dark ? "dark" : "light");
-    const next = cur === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = next; store.set("theme", next);
+  const rateSel = $("rate");
+  const setRate = (v) => { video.playbackRate = v; rateSel.value = String(v); store.set("rate", v); };
+  rateSel.addEventListener("change", () => setRate(+rateSel.value));
+  video.addEventListener("loadedmetadata", () => { const r = +store.get("rate", 1); if ([...rateSel.options].some((o) => +o.value === r)) setRate(r); });
+
+  // ---------- layout & display settings (remembered per browser) ----------
+  const app = $("app"), root = document.documentElement;
+  const segSetting = (id, key, def, apply) => {
+    const g = $(id), set = (v) => { g.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === v)); apply(v); store.set(key, v); };
+    g.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) set(b.dataset.v); });
+    set(store.get(key, def));
+    return set;
+  };
+  segSetting("padMode", "pad", "22", (v) => { root.style.setProperty("--pad", v + "px"); fitPlayer(); });
+  const FONTS = ["14", "15.5", "17.5", "20"];
+  const setFont = segSetting("fontMode", "tfs", "15.5", (v) => root.style.setProperty("--tfs", v + "px"));
+  const bumpFont = (d) => { const i = FONTS.indexOf(store.get("tfs", "15.5")); setFont(FONTS[Math.max(0, Math.min(FONTS.length - 1, (i < 0 ? 1 : i) + d))]); };
+  $("fontDown").onclick = () => bumpFont(-1); $("fontUp").onclick = () => bumpFont(1);
+  const setSide = segSetting("sideMode", "side", "open", (v) => {
+    app.classList.toggle("side-closed", v === "closed");
+    $("sideBtn").classList.toggle("on", v === "closed"); $("sideBtn").setAttribute("aria-pressed", v === "closed");
+    fitPlayer(); setTimeout(() => { if (v === "open" && cur >= 0) scrollTo(cur); }, 50);   // deferred: `cur` is declared below
   });
-  const savedTheme = store.get("theme", ""); if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+  const toggleSide = () => setSide(app.classList.contains("side-closed") ? "open" : "closed");
+  $("sideBtn").onclick = toggleSide; $("sideClose").onclick = toggleSide;
+  segSetting("infoMode", "info", "show", (v) => app.classList.toggle("no-info", v === "hide"));
+  segSetting("themeMode", "theme", "", (v) => { if (v) root.dataset.theme = v; else delete root.dataset.theme; });
+  for (const id of ["secTheme", "secChap"]) {          // collapsed sections stay collapsed
+    const d = $(id); if (store.get(id, "open") === "closed") d.open = false;
+    d.addEventListener("toggle", () => store.set(id, d.open ? "open" : "closed"));
+  }
+
+  // side panel width: drag the divider (double-click / Enter resets; ←/→ nudges)
+  const DEFAULT_W = 440, resizer = $("resizer");
+  const setW = (w) => { w = Math.round(Math.max(300, Math.min(w, innerWidth * 0.7))); root.style.setProperty("--side-w", w + "px"); store.set("sideW", w); fitPlayer(); };
+  setW(+store.get("sideW", DEFAULT_W));
+  resizer.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); resizer.setPointerCapture(e.pointerId); resizer.classList.add("drag"); document.body.classList.add("resizing");
+    const move = (ev) => setW(innerWidth - ev.clientX - 3);
+    const up = () => { resizer.classList.remove("drag"); document.body.classList.remove("resizing");
+      resizer.removeEventListener("pointermove", move); resizer.removeEventListener("pointerup", up); };
+    resizer.addEventListener("pointermove", move); resizer.addEventListener("pointerup", up);
+  });
+  resizer.addEventListener("dblclick", () => setW(DEFAULT_W));
+  resizer.addEventListener("keydown", (e) => {
+    const w = parseInt(getComputedStyle(root).getPropertyValue("--side-w")) || DEFAULT_W;
+    if (e.key === "ArrowLeft") { e.preventDefault(); e.stopPropagation(); setW(w + 24); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); e.stopPropagation(); setW(w - 24); }
+    else if (e.key === "Enter") setW(DEFAULT_W);
+  });
+
+  // the player keeps the video's aspect ratio and leaves room for the top bar + controls
+  function fitPlayer() {
+    const top = document.querySelector(".topbar").offsetHeight, ctl = $("controls").offsetHeight;
+    root.style.setProperty("--chrome", top + ctl + 12 + "px");
+  }
+  video.addEventListener("loadedmetadata", () => {
+    if (video.videoWidth && video.videoHeight) {
+      $("player").style.setProperty("--ar", `${video.videoWidth} / ${video.videoHeight}`);
+      $("player").style.setProperty("--arn", video.videoWidth / video.videoHeight);
+    }
+  });
+  new ResizeObserver(fitPlayer).observe($("controls"));
+  addEventListener("resize", fitPlayer);
+
+  // fullscreen on the player (not the <video>), so the overlay subtitles come along
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const toggleFs = () => {
+    const pl = $("player");
+    if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else (pl.requestFullscreen || pl.webkitRequestFullscreen).call(pl);
+  };
+  $("fsBtn").onclick = toggleFs;
+  video.addEventListener("dblclick", (e) => { e.preventDefault(); toggleFs(); });
+
+  // popovers
+  const pops = ["viewPop", "keyPop"].map($);
+  pops.forEach((pp) => pp.querySelector(".btn").addEventListener("click", (e) => {
+    e.stopPropagation(); const open = !pp.classList.contains("open");
+    pops.forEach((x) => { x.classList.remove("open"); x.querySelector(".btn").setAttribute("aria-expanded", "false"); });
+    if (open) { pp.classList.add("open"); pp.querySelector(".btn").setAttribute("aria-expanded", "true"); }
+  }));
+  document.addEventListener("click", (e) => { if (!e.target.closest(".pop-panel")) pops.forEach((x) => x.classList.remove("open")); });
 
   // ---------- search ----------
   $("search").addEventListener("input", (e) => {
     const q = e.target.value.trim().toLowerCase();
+    if (rowWrapped >= 0) { rows[rowWrapped].querySelector(".en").classList.remove("kara"); rowWrapped = -1; }
     rows.forEach((row) => {
       const s = S[+row.dataset.i];
       const hit = !q || s.source.toLowerCase().includes(q) || s.target.toLowerCase().includes(q);
@@ -256,42 +459,139 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; }
       zh.innerHTML = mk(s.target); flags.forEach((f) => zh.appendChild(f));
     });
     tr.querySelectorAll(".chead").forEach((h) => { h.style.display = q ? "none" : ""; });
+    if (!q) wrapRow(cur);
   });
+
+  // ---------- Subtitle Style ----------
+  function applySubtitleStyle(st) {
+    if (!st) return;
+    const ov = $("overlay"), zh = $("ozh"), en = $("oen");
+    ov.classList.add("styled"); ov.classList.toggle("split", st.layout === "split"); ov.classList.toggle("box", !!st.box);
+    ov.style.setProperty("--mv", st.margin_v);
+    if (st.layout !== "split" && !st.target_first) ov.insertBefore(en, zh); else ov.insertBefore(zh, en);
+    for (const [el, ln] of [[zh, st.target], [en, st.source]]) {
+      el.style.fontFamily = `"${ln.font}", "PingFang SC", "Hiragino Sans GB", sans-serif`;
+      el.style.color = ln.color; el.style.fontWeight = ln.bold ? 700 : 400;
+      for (const [k, v] of [["--fs", ln.size], ["--ol", ln.outline], ["--sh", ln.shadow], ["--sp", ln.spacing || 0], ["--oc", ln.outline_color]]) el.style.setProperty(k, v);
+    }
+  }
+  applySubtitleStyle(D.subtitle_style);
+
+  // switching the Style from here (workbench only): it becomes this Lesson's Style; the burned video needs a re-burn
+  if (D.api && D.styles.length > 1) {
+    const sel = $("styleSel"), note = $("styleNote");
+    sel.hidden = false;
+    sel.innerHTML = D.styles.map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join("");
+    sel.value = D.subtitle_style.id;
+    const api = (path, opts = {}) => fetch(D.api + path, { headers: { "Content-Type": "application/json" }, ...opts })
+      .then(async (r) => { if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText); return r.json(); });
+    const showState = (st) => {
+      if (!st.has_video || st.burned?.current) { note.hidden = true; return; }
+      note.hidden = false;
+      note.innerHTML = `烧录视频还是${st.burned ? `「${esc(st.burned.name)}」` : "旧"}样式 <button class="btn" id="reburn">用「${esc(st.name)}」重新烧录</button>`;
+      $("reburn").onclick = async () => {
+        try {
+          const r = await fetch("/api/jobs", { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ lesson: [D.api.split("/")[3], D.api.split("/")[4]].map(decodeURIComponent), from_stage: "export", burn: true }) });
+          if (!r.ok) throw new Error(r.statusText);
+          note.innerHTML = `已开始重新烧录（约 2 分钟），<a href="${D.home}">在工作台看进度</a>`;
+        } catch (e) { note.textContent = "重新烧录失败：" + e.message; }
+      };
+    };
+    sel.onchange = async () => {
+      const st = D.styles.find((x) => x.id === sel.value);
+      applySubtitleStyle(st);
+      try { showState(await api("/subtitle-style", { method: "PUT", body: JSON.stringify({ id: st.id }) })); }
+      catch (e) { note.hidden = false; note.textContent = "保存样式失败：" + e.message; }
+    };
+    api("").then((d) => showState(d.subtitle_style)).catch(() => {});
+  }
 
   // ---------- playback sync ----------
   let cur = -1, follow = true, loop = false, autoScrolling = false;
+  // ---------- 逐词 (off by default; remembered) ----------
+  let kara = store.get("kara", "off") === "on", shownSeg, rowWrapped = -1;
+  const searching = () => !!$("search").value.trim();
+  function wrapRow(i) {
+    if (!kara || i < 0 || !S[i].wordsOk || searching()) return;
+    rows[i].querySelector(".en").innerHTML = wordSpans(S[i].wordsOk); rows[i].querySelector(".en").classList.add("kara"); rowWrapped = i;
+  }
+  function unwrapRow(i) {
+    if (i < 0 || rowWrapped !== i) return;
+    const en = rows[i].querySelector(".en"); en.textContent = S[i].source; en.classList.remove("kara"); rowWrapped = -1;
+  }
+  const setKara = (on) => {
+    kara = on; store.set("kara", on ? "on" : "off");
+    $("karaBtn").classList.toggle("on", on); $("karaBtn").setAttribute("aria-pressed", on);
+    $("overlay").classList.toggle("kara", on); shownSeg = undefined;
+    unwrapRow(rowWrapped); wrapRow(cur); tick();
+  };
+  $("karaBtn").addEventListener("click", () => setKara(!kara));
   const seek = (t) => { video.currentTime = t + 0.01; };
   const scrollTo = (i) => { const row = rows[i]; if (!row) return; autoScrolling = true;
     row.scrollIntoView({ block: "center", behavior: "smooth" }); setTimeout(() => { autoScrolling = false; }, 600); };
-  tr.addEventListener("scroll", () => { if (!autoScrolling && !video.paused) { follow = false; $("followBtn").style.display = "block"; } });
-  $("followBtn").addEventListener("click", () => { follow = true; $("followBtn").style.display = "none"; scrollTo(cur); });
+  tr.addEventListener("scroll", () => { if (!autoScrolling && !video.paused) { follow = false; $("followBtn").hidden = false; } });
+  $("followBtn").addEventListener("click", () => { follow = true; $("followBtn").hidden = true; scrollTo(cur); });
 
   const tick = () => {
     const t = video.currentTime;
     const gi = findIdx(segs, t);
     const g = gi >= 0 && t <= segs[gi].end + 0.3 ? segs[gi] : null;
-    $("ozh").textContent = g ? g.target : ""; $("oen").textContent = g ? g.source : "";
+    if (g !== shownSeg) {
+      shownSeg = g; $("ozh").textContent = g ? g.target : "";
+      if (g && kara && g.words) $("oen").innerHTML = wordSpans(g.words); else $("oen").textContent = g ? g.source : "";
+    }
+    if (g && kara && g.words) markWords($("oen"), g.words, t);
     let si = findIdx(S, t);
     if (loop && cur >= 0 && (t >= S[cur].end || t < S[cur].start - 0.5)) { seek(S[cur].start); si = cur; }
+    if (si < 0 && cur >= 0) { rows[cur]?.classList.remove("cur"); cur = -1; }   // before the first sentence
     if (si !== cur && si >= 0) {
-      rows[cur]?.classList.remove("cur"); rows[si]?.classList.add("cur"); cur = si;
+      rows[cur]?.classList.remove("cur"); unwrapRow(cur); rows[si]?.classList.add("cur"); cur = si; wrapRow(cur);
       if (follow) scrollTo(si);
       const ci = chapterOf(si); document.querySelectorAll(".chap").forEach((el, k) => el.classList.toggle("cur", k === ci));
     }
+    if (kara && cur >= 0 && rowWrapped === cur) markWords(rows[cur].querySelector(".en"), S[cur].wordsOk, t);
   };
   video.addEventListener("timeupdate", tick);
+  setKara(kara);
   (function raf() { if (!video.paused) tick(); requestAnimationFrame(raf); })();
 
   $("replay").addEventListener("click", () => { if (cur >= 0) { seek(S[cur].start); video.play().catch(() => {}); } });
-  $("loop").addEventListener("click", () => { loop = !loop; $("loop").classList.toggle("on", loop); });
-  document.addEventListener("keydown", (e) => {
-    if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
-    if (e.key === " ") { e.preventDefault(); video.paused ? video.play() : video.pause(); }
-    else if (e.key === "ArrowRight") { e.preventDefault(); seek(S[Math.min(S.length - 1, cur + 1)].start); }
-    else if (e.key === "ArrowLeft") { e.preventDefault(); seek(S[Math.max(0, cur - 1)].start); }
-    else if (e.key === "r" || e.key === "R") $("replay").click();
-    else if (e.key === "l" || e.key === "L") $("loop").click();
-  });
+  $("loop").addEventListener("click", () => { loop = !loop; $("loop").classList.toggle("on", loop); $("loop").setAttribute("aria-pressed", loop); });
+  const SUBS = ["both", "zh", "en", "off"];
+  // Shortcuts run in the capture phase and are consumed there: otherwise a focused <video> also handles
+  // Space/arrows itself (play→pause in one press, ±5 s jumps) and a focused button gets "clicked" by Space.
+  const SPACE_ON_BUTTON = new Set();
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") pops.forEach((x) => x.classList.remove("open"));
+    const tag = e.target.tagName;
+    if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || e.target.isContentEditable || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target === resizer && (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "Enter")) return;
+    if (e.target.closest?.(".pop-panel")) return;          // let Space/Enter work on controls inside a popover
+    const k = e.key.toLowerCase();
+    let done = true;
+    if (k === "f") toggleFs();
+    else if (k === "t") toggleSide();
+    else if (k === "s") { const on = $("subMode").querySelector(".on")?.dataset.v || "both";
+      $("subMode").querySelector(`[data-v="${SUBS[(SUBS.indexOf(on) + 1) % SUBS.length]}"]`).click(); }
+    else if (e.key === "[" || e.key === "]") { const opts = [...rateSel.options].map((o) => +o.value), i = opts.indexOf(video.playbackRate);
+      setRate(opts[Math.max(0, Math.min(opts.length - 1, (i < 0 ? 2 : i) + (e.key === "]" ? 1 : -1)))]); }
+    else if (e.key === "/") { if (app.classList.contains("side-closed")) setSide("open"); switchTab("transcript"); $("search").focus(); }
+    else if (e.key === " ") { if (e.repeat) { e.preventDefault(); e.stopPropagation(); return; }
+      if (tag === "BUTTON") SPACE_ON_BUTTON.add(e.target);
+      video.paused ? video.play().catch(() => {}) : video.pause(); }
+    // relative to the playback position, not `cur` (which lags a seek until the next timeupdate)
+    else if (e.key === "ArrowRight") seek(S[Math.min(S.length - 1, findIdx(S, video.currentTime) + 1)].start);
+    else if (e.key === "ArrowLeft") seek(S[Math.max(0, findIdx(S, video.currentTime) - 1)].start);
+    else if (k === "r") $("replay").click();
+    else if (k === "l") $("loop").click();
+    else if (k === "w") setKara(!kara);
+    else done = false;
+    if (done) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  window.addEventListener("keyup", (e) => {      // Space on a focused button would also click it on keyup
+    if (e.key === " " && SPACE_ON_BUTTON.delete(e.target)) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
 })();
 </script>
 </body>

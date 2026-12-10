@@ -44,16 +44,16 @@ _Avoid_: step, phase
 A file produced from a **Lesson** for consumption: the study page, burned-in video, subtitle files, Markdown notes. Exports are disposable outputs; editing one never changes the Lesson.
 _Avoid_: output, artifact
 
-**Style preset**:
-The visual look of the bilingual subtitles in a burned-in video or subtitle-file **Export** (fonts, sizes, colours, which language sits where). One built-in preset; users may supply their own.
-_Avoid_: template, theme
+**Subtitle Style** (字幕样式):
+A named visual look of the bilingual subtitles (fonts, sizes, colours, outline, which language sits where), used for the burned-in video, the .ass **Export** and the study page. One built-in Style; learners save their own, or import an old .ass template as one. A **Course** may pick its Style; otherwise the default Style applies.
+_Avoid_: style preset, template, theme (主题 already means the Lesson's subject and the light/dark look)
 
 **Content**:
 Everything the **Stages** derive from the media (transcript, translations, chapters, candidate terms). Regenerable: re-running a Stage may overwrite it.
 _Avoid_: data, results
 
 **Learner record**:
-What the learner themselves produces or decides (confirmed terms, notes, bookmarks, answers). Anchored to Content by time or Sentence, and never touched by re-running a Stage.
+What the learner themselves produces or decides (confirmed terms, their own translations of Sentences, Sentences they have checked, notes, bookmarks, answers). A learner's translation replaces the machine Translation everywhere it is shown, and lapses if the Sentence's Source text later changes. Anchored to Content by time or Sentence, and never touched by re-running a Stage.
 _Avoid_: user data, progress
 
 **Dub script** (future):
@@ -69,7 +69,7 @@ _Avoid_: topic, knowledge point (in code), keyword
 - A **Course** has many **Lessons** and one **Glossary**; a **Lesson** belongs to at most one Course
 - A **Lesson** has many **Sentences** (ordered by time) and many **Chapters**; each **Sentence** has one or more **Segments**
 - A **Lesson** passes through **Stages** in a fixed order
-- An **Export** is derived from a **Lesson** (one-way); subtitle-bearing Exports are rendered with one **Style preset**
+- An **Export** is derived from a **Lesson** (one-way); subtitle-bearing Exports are rendered with one **Subtitle Style**
 - A **Lesson** holds **Content** (regenerable) and a **Learner record** (never regenerated); the Learner record points into the Content, never the reverse
 
 ## Flagged ambiguities

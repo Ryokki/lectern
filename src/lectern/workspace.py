@@ -11,6 +11,8 @@ from .glossary import Glossary, GlossaryView
 from .model import Content, LearnerRecord
 
 STANDALONE = "_standalone"
+# file stems that say nothing about the lecture; name it after its folder instead
+GENERIC_STEMS = {"video", "audio", "movie", "output", "input", "lecture"}
 
 
 def slugify(text: str, max_len: int = 60) -> str:
@@ -107,6 +109,24 @@ class Lesson:
         if not (self.dir / "learner.json").exists():
             _write_json(self.dir / "learner.json", self.learner.to_dict())
 
+    def save_learner(self) -> None:
+        _write_json(self.dir / "learner.json", self.learner.to_dict())
+
+    def content_for_export(self) -> Content:
+        """Content with the learner's own translations applied on top (Content itself is never changed)."""
+        from .layout import fallback_split, segments_from_pieces, single_segment
+        from .model import FLAG_EDITED
+        c = Content.from_dict(self.content.to_dict())
+        for s in c.sentences:
+            new = self.learner.edit_for(s)
+            if new is None or new == s.target:
+                continue
+            s.target = new
+            n = len(s.segments)
+            s.segments = single_segment(s) if n <= 1 else segments_from_pieces(s, *fallback_split(s, n))
+            s.flag(FLAG_EDITED)
+        return c
+
     # ---------- stage state ----------
     def stage_done(self, stage: str) -> bool:
         return bool(self.state.get("stages", {}).get(stage, {}).get("done"))
@@ -123,3 +143,22 @@ class Lesson:
     def save_stage_data(self, stage: str, data: dict) -> None:
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         _write_json(self.cache_dir / f"{stage}.json", data)
+
+
+def resolve_target(target: str, workspace: Path, course: str | None, name: str | None) -> tuple["Lesson", str]:
+    """A Lesson dir, a URL or a local video file → (Lesson, source to fetch; "" for an existing Lesson)."""
+    from .media import is_url
+    p = Path(target).expanduser()
+    if p.is_dir() and (p / "content.json").exists():
+        return Lesson.open(p, workspace), ""
+    if not is_url(target) and not p.is_file():
+        raise ValueError(f"{target} is neither a URL, a video file, nor a Lesson directory")
+    if not name:
+        generic = p.stem.lower() in GENERIC_STEMS
+        name = (p.parent.name if generic else p.stem) if p.is_file() else _name_from_url(target)
+    return Lesson.create(workspace, course, name), (str(p.resolve()) if p.is_file() else target)
+
+
+def _name_from_url(url: str) -> str:
+    m = re.search(r"(?:v=|youtu\.be/|video/)([\w-]{6,})", url)
+    return m.group(1) if m else slugify(url.rstrip("/").split("/")[-1] or "lesson")

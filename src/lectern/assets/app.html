@@ -1,0 +1,1219 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lectern</title>
+<style>
+:root {
+  --bg: #f7f6f3; --panel: #ffffff; --side: #efede8; --text: #1d1d1f; --muted: #6b6b70; --faint: #9a9a9f;
+  --line: #e4e2dc; --line-strong: #d3d0c8; --accent: #c2410c; --accent-hover: #a3360a; --on-accent: #ffffff;
+  --accent-soft: #fff1e8; --ok: #15803d; --ok-soft: #e9f7ee; --warn: #b45309; --warn-soft: #fff6e0;
+  --err: #b91c1c; --err-soft: #fdecec; --info: #1d4ed8; --info-soft: #eaf0ff; --chip: #f0eee9;
+  --mark: #fde68a; --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 16px rgba(0,0,0,.06);
+  --radius: 10px; --ease: cubic-bezier(.2,.7,.3,1);
+  --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141414; --panel: #1c1c1e; --side: #181818; --text: #ececec; --muted: #a0a0a6; --faint: #6e6e74;
+    --line: #2c2c2e; --line-strong: #3a3a3d; --accent: #fb923c; --accent-hover: #fdba74; --on-accent: #1a1a1a;
+    --accent-soft: #3a2414; --ok: #4ade80; --ok-soft: #12291b; --warn: #fbbf24; --warn-soft: #33270c;
+    --err: #f87171; --err-soft: #3a1616; --info: #93b4ff; --info-soft: #18223d; --chip: #2a2a2c; --mark: #5c4a12;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141414; --panel: #1c1c1e; --side: #181818; --text: #ececec; --muted: #a0a0a6; --faint: #6e6e74;
+  --line: #2c2c2e; --line-strong: #3a3a3d; --accent: #fb923c; --accent-hover: #fdba74; --on-accent: #1a1a1a;
+  --accent-soft: #3a2414; --ok: #4ade80; --ok-soft: #12291b; --warn: #fbbf24; --warn-soft: #33270c;
+  --err: #f87171; --err-soft: #3a1616; --info: #93b4ff; --info-soft: #18223d; --chip: #2a2a2c; --mark: #5c4a12;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--text); font: 15px/1.55 var(--font); -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: inherit; }
+svg.i { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---------- shell ---------- */
+.shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); height: 100vh; }
+.side { background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column;
+  min-height: 0; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 18px 18px 14px; font-weight: 700; font-size: 17px;
+  letter-spacing: -.2px; text-decoration: none; }
+.brand .logo { width: 26px; height: 26px; border-radius: 7px; background: var(--accent); color: var(--on-accent);
+  display: grid; place-items: center; font-size: 14px; }
+.nav { overflow: auto; padding: 4px 10px 12px; flex: 1; }
+.nav h4 { margin: 16px 10px 6px; font-size: 12px; font-weight: 600; color: var(--faint); letter-spacing: .3px; }
+.nav a { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: 8px; text-decoration: none;
+  color: var(--muted); min-height: 36px; transition: background .15s var(--ease), color .15s var(--ease); }
+.nav a:hover { background: var(--chip); color: var(--text); }
+.nav a.on { background: var(--panel); color: var(--text); font-weight: 600; box-shadow: var(--shadow); }
+.nav a .n { margin-left: auto; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.nav a .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-left: auto; }
+.side-foot { border-top: 1px solid var(--line); padding: 10px 14px; font-size: 12px; color: var(--faint);
+  display: flex; align-items: center; gap: 8px; }
+.side-foot .path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.main { overflow: auto; min-width: 0; }
+.page { max-width: 1080px; margin: 0 auto; padding: 28px 32px 60px; }
+.head { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+.head h1 { margin: 0; font-size: 24px; letter-spacing: -.4px; line-height: 1.25; }
+.head .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.head .grow { flex: 1; min-width: 200px; }
+.crumb { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.crumb a { color: var(--muted); text-decoration: none; }
+.crumb a:hover { color: var(--text); text-decoration: underline; }
+
+/* ---------- controls ---------- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px;
+  padding: 0 14px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--panel);
+  cursor: pointer; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap;
+  transition: background .15s var(--ease), border-color .15s var(--ease), transform .1s var(--ease); }
+.btn:hover { border-color: var(--faint); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+.btn.ghost:hover { background: var(--chip); color: var(--text); }
+.btn.sm { min-height: 30px; padding: 0 10px; font-size: 13px; }
+.btn.danger { color: var(--err); }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.iconbtn { width: 32px; height: 32px; padding: 0; }
+input[type=text], input[type=url], input:not([type]), select, textarea {
+  border: 1px solid var(--line-strong); background: var(--panel); border-radius: 8px; padding: 8px 11px;
+  min-height: 38px; width: 100%; transition: border-color .15s var(--ease), box-shadow .15s var(--ease); }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft); }
+textarea { resize: vertical; line-height: 1.6; }
+.field { display: block; margin-bottom: 14px; }
+.field > span { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.hint { font-size: 12.5px; color: var(--muted); margin-top: 5px; }
+.check { display: flex; gap: 9px; align-items: flex-start; cursor: pointer; font-size: 14px; padding: 4px 0; }
+.check input { margin-top: 4px; accent-color: var(--accent); width: 16px; height: 16px; }
+.check small { display: block; color: var(--muted); font-size: 12.5px; }
+
+/* ---------- chips ---------- */
+.chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; padding: 2px 9px;
+  border-radius: 999px; background: var(--chip); color: var(--muted); white-space: nowrap; line-height: 1.6; }
+.chip.ok { background: var(--ok-soft); color: var(--ok); }
+.chip.warn { background: var(--warn-soft); color: var(--warn); }
+.chip.err { background: var(--err-soft); color: var(--err); }
+.chip.info { background: var(--info-soft); color: var(--info); }
+.chip.accent { background: var(--accent-soft); color: var(--accent); }
+.chip .pulse { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: pulse 1.4s infinite; }
+@keyframes pulse { 50% { opacity: .25; } }
+
+/* ---------- cards & lists ---------- */
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.lessons { display: flex; flex-direction: column; gap: 10px; }
+.lesson { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 18px; padding: 14px 16px;
+  align-items: center; transition: border-color .15s var(--ease), box-shadow .15s var(--ease); }
+.lesson:hover { border-color: var(--line-strong); box-shadow: var(--shadow); }
+.lesson .t { font-weight: 600; font-size: 15.5px; text-decoration: none; display: block; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+.lesson .t:hover { text-decoration: underline; }
+.lesson .m { color: var(--muted); font-size: 13px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+  margin-top: 3px; }
+.lesson .acts { display: flex; gap: 6px; align-items: center; }
+.sep { color: var(--faint); margin: 0 6px; }
+
+/* stepper */
+.steps { display: flex; gap: 4px; align-items: center; }
+.steps .s { width: 18px; height: 5px; border-radius: 3px; background: var(--line-strong); }
+.steps .s.done { background: var(--ok); }
+.steps .s.cur { background: var(--accent); animation: pulse 1.4s infinite; }
+.stepper { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 14px 0 6px; }
+.stepper .st { font-size: 12.5px; color: var(--faint); padding-top: 9px; border-top: 3px solid var(--line-strong);
+  transition: border-color .3s var(--ease), color .3s var(--ease); }
+.stepper .st.done { border-color: var(--ok); color: var(--muted); }
+.stepper .st.cur { border-color: var(--accent); color: var(--text); font-weight: 600; }
+.stepper .st.fail { border-color: var(--err); color: var(--err); font-weight: 600; }
+
+/* job panel */
+.job { padding: 16px 18px; margin-bottom: 22px; border-color: var(--line-strong); }
+.job .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.job .row .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.log { font: 12px/1.55 var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  padding: 10px 12px; max-height: 240px; overflow: auto; white-space: pre-wrap; word-break: break-word;
+  color: var(--muted); margin-top: 10px; }
+.log:empty::before { content: "等待输出…"; color: var(--faint); }
+details.more > summary { cursor: pointer; color: var(--muted); font-size: 13px; margin-top: 8px; list-style: none;
+  display: inline-flex; align-items: center; gap: 5px; }
+details.more > summary::-webkit-details-marker { display: none; }
+.queue { font-size: 13px; color: var(--muted); margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+
+/* empty */
+.empty { text-align: center; padding: 64px 24px; color: var(--muted); }
+.empty h2 { color: var(--text); font-size: 19px; margin: 0 0 8px; }
+.empty p { margin: 0 auto 20px; max-width: 460px; }
+.empty code, .mono { font-family: var(--mono); font-size: 12.5px; background: var(--chip); padding: 2px 6px; border-radius: 5px; }
+
+/* banner */
+.banner { display: flex; gap: 10px; align-items: flex-start; padding: 11px 14px; border-radius: 8px;
+  font-size: 13.5px; margin-bottom: 16px; }
+.banner.warn { background: var(--warn-soft); color: var(--warn); }
+.banner.err { background: var(--err-soft); color: var(--err); }
+.banner.info { background: var(--info-soft); color: var(--info); }
+.banner svg { margin-top: 2px; }
+.banner > div { flex: 1; min-width: 0; }
+.loginfix { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--text); }
+.loginfix .hint { flex-basis: 100%; }
+
+/* ---------- lesson view ---------- */
+.overview { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+.box { padding: 16px 18px; margin-bottom: 18px; }
+.box h3 { margin: 0 0 10px; font-size: 14px; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 13.5px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; overflow-wrap: anywhere; }
+.files { display: flex; flex-direction: column; gap: 2px; }
+.files a { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 6px; font-size: 13.5px;
+  text-decoration: none; color: var(--muted); }
+.files a:hover { background: var(--chip); color: var(--text); }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 6px 0 14px; }
+.tabs button { border: 0; background: none; padding: 9px 12px; cursor: pointer; color: var(--muted); font-size: 14px;
+  border-bottom: 2px solid transparent; margin-bottom: -1px; min-height: 40px; }
+.tabs button.on { color: var(--text); border-color: var(--accent); font-weight: 600; }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+.filters button.chip { border: 1px solid transparent; cursor: pointer; min-height: 28px; }
+.filters button.chip.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.mini { position: sticky; top: 0; z-index: 3; background: var(--bg); padding: 10px 0 12px; }
+.mini video { width: 100%; max-height: 240px; border-radius: 8px; background: #000; display: block; }
+.sents { display: flex; flex-direction: column; gap: 10px; }
+.sent { padding: 13px 16px; transition: border-color .2s var(--ease), opacity .2s var(--ease); }
+.sent.reviewed { opacity: .62; }
+.sent.reviewed:hover, .sent.reviewed:focus-within { opacity: 1; }
+.sent .top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+.sent .time { font: 12px var(--mono); color: var(--muted); background: var(--chip); border: 0; border-radius: 6px;
+  padding: 3px 8px; cursor: pointer; display: inline-flex; gap: 5px; align-items: center; min-height: 26px; }
+.sent .time:hover { color: var(--accent); }
+.sent .top .grow { flex: 1; }
+.sent .en { color: var(--muted); font-size: 14px; }
+.sent .zh { font-size: 16px; margin-top: 4px; }
+.sent .was { font-size: 13px; color: var(--faint); margin-top: 6px; }
+.sent del { color: var(--err); text-decoration: line-through; text-decoration-thickness: 1px; background: var(--err-soft);
+  border-radius: 3px; padding: 0 2px; }
+.sent ins { text-decoration: none; background: var(--mark); border-radius: 3px; padding: 0 2px; }
+.sent .why { font-size: 12.5px; color: var(--muted); margin-top: 3px; padding-left: 10px; border-left: 2px solid var(--line-strong); }
+.sent .editor { margin-top: 10px; display: none; }
+.sent.editing .editor { display: block; }
+.sent .editor .bar { display: flex; gap: 6px; margin-top: 8px; justify-content: flex-end; }
+.sent .acts { display: flex; gap: 4px; }
+.mine { color: var(--accent); }
+
+/* glossary */
+.gtable { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+.gtable th { text-align: left; font-size: 12px; font-weight: 600; color: var(--faint); padding: 8px 10px;
+  border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); z-index: 1; }
+.gtable td { padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.gtable tr:last-child td { border-bottom: 0; }
+.gtable tr.dirty td { background: var(--accent-soft); }
+.gtable td.src { font-weight: 600; white-space: nowrap; }
+.gtable td.src small { display: block; font-weight: 400; color: var(--faint); white-space: normal; }
+.gtable input[type=text] { min-height: 34px; padding: 5px 9px; }
+.gtable .expl { color: var(--muted); font-size: 12.5px; margin-top: 3px; }
+.gtable .conf { color: var(--warn); font-size: 12.5px; margin-top: 3px; }
+.toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.toolbar .grow { flex: 1; }
+.toolbar input[type=search] { max-width: 260px; border: 1px solid var(--line-strong); background: var(--panel);
+  border-radius: 8px; padding: 6px 11px; min-height: 36px; }
+.savebar { position: sticky; bottom: 16px; margin-top: 16px; display: flex; gap: 10px; align-items: center;
+  padding: 10px 14px; box-shadow: var(--shadow); border-color: var(--line-strong); }
+.savebar .grow { flex: 1; font-size: 13.5px; }
+
+/* dialog */
+dialog { border: 0; border-radius: 14px; padding: 0; width: min(560px, calc(100vw - 32px)); background: var(--panel);
+  color: var(--text); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+dialog::backdrop { background: rgba(0,0,0,.35); }
+dialog[open] { animation: pop .18s var(--ease); }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.985); } }
+.dlg-h { padding: 18px 22px 6px; display: flex; align-items: center; }
+.dlg-h h2 { margin: 0; font-size: 18px; flex: 1; }
+.dlg-b { padding: 10px 22px 6px; }
+.dlg-f { padding: 12px 22px 18px; display: flex; gap: 8px; justify-content: flex-end; }
+.seg { display: inline-flex; background: var(--chip); border-radius: 9px; padding: 3px; margin-bottom: 14px; }
+.seg button { border: 0; background: none; padding: 6px 14px; border-radius: 7px; cursor: pointer; color: var(--muted);
+  font-size: 13.5px; min-height: 32px; }
+.seg button.on { background: var(--panel); color: var(--text); font-weight: 600; box-shadow: var(--shadow); }
+.drop { border: 1.5px dashed var(--line-strong); border-radius: 10px; padding: 26px 16px; text-align: center;
+  color: var(--muted); transition: border-color .15s var(--ease), background .15s var(--ease); }
+.drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.drop .file { color: var(--text); font-weight: 600; margin-top: 6px; overflow-wrap: anywhere; }
+.bar-prog { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; margin-top: 10px; display: none; }
+.bar-prog i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s linear; }
+.err-text { color: var(--err); font-size: 13px; min-height: 18px; }
+
+/* menu */
+.menu { position: relative; }
+.menu-pop { position: absolute; right: 0; top: calc(100% + 4px); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; box-shadow: var(--shadow); padding: 5px; min-width: 210px; z-index: 20; display: none; }
+.menu.open .menu-pop { display: block; }
+.menu-pop button, .menu-pop a { display: flex; width: 100%; gap: 8px; align-items: center; text-align: left; border: 0;
+  background: none; padding: 8px 10px; border-radius: 6px; cursor: pointer; font-size: 13.5px; text-decoration: none;
+  min-height: 34px; }
+.menu-pop button:hover, .menu-pop a:hover { background: var(--chip); }
+.menu-pop .lbl { font-size: 11.5px; color: var(--faint); padding: 6px 10px 2px; }
+
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px); opacity: 0;
+  background: var(--text); color: var(--bg); padding: 9px 16px; border-radius: 9px; font-size: 13.5px;
+  transition: opacity .2s var(--ease), transform .2s var(--ease); pointer-events: none; z-index: 50; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+@media (max-width: 900px) {
+  .overview { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .shell { grid-template-columns: 1fr; height: auto; }
+  .side { border-right: 0; border-bottom: 1px solid var(--line); }
+  .nav { max-height: 180px; }
+  .page { padding: 20px 16px 48px; }
+  .lesson { grid-template-columns: 1fr; }
+  .stepper { grid-template-columns: repeat(4, 1fr); }
+  .gtable .hide-s { display: none; }
+}
+/* ---------- Subtitle Styles ---------- */
+.styles { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.stylecard { overflow: hidden; display: flex; flex-direction: column; }
+.stylecard .subframe { border-radius: 0; }
+.sc-body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 4px; }
+.sc-title { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 15px; }
+.sc-body .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.subframe { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 10px; container-type: inline-size;
+  background: radial-gradient(120% 90% at 30% 20%, #56657a 0%, #2a3442 45%, #10151c 100%); }
+.subframe video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.subframe .ov { position: absolute; left: 3%; right: 3%; --u: calc(100cqw / 1920); bottom: calc(var(--mv) * var(--u));
+  display: flex; flex-direction: column; align-items: center; text-align: center; pointer-events: none; }
+.subframe .ov.split { top: calc(var(--mv) * var(--u)); justify-content: space-between; }
+.subframe .ln { line-height: 1.22; font-size: calc(var(--fs) * var(--u)); letter-spacing: calc(var(--sp) * var(--u));
+  -webkit-text-stroke: calc(var(--ol) * 2 * var(--u)) var(--oc); paint-order: stroke fill;
+  text-shadow: calc(var(--sh) * var(--u)) calc(var(--sh) * var(--u)) 0 rgba(0,0,0,.5); }
+.subframe .ov.box .ln { background: rgba(0,0,0,.62); padding: 0 .3em; -webkit-text-stroke: 0; text-shadow: none; }
+.styleedit { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr); gap: 22px; align-items: start; }
+.previewcol { position: sticky; top: 16px; }
+.formcol fieldset { border: 0; margin: 0 0 6px; padding: 0; min-width: 0; }
+.formcol .lineform { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px 8px; margin: 14px 0 0; background: var(--panel); }
+.lineform legend { font-weight: 700; font-size: 14px; padding: 0 6px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.formcol input[type=range] { width: 100%; accent-color: var(--accent); }
+.formcol input[type=color] { width: 100%; height: 36px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--panel); padding: 3px; cursor: pointer; }
+.field output { font-weight: 400; color: var(--muted); margin-left: 4px; font-variant-numeric: tabular-nums; }
+fieldset:disabled { opacity: .6; }
+.stylestate { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0 2px; }
+.stylepick { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin: -8px 0 16px; flex-wrap: wrap; }
+.stylepick select { width: auto; padding: 5px 8px; font-size: 13px; }
+@media (max-width: 820px) { .styleedit { grid-template-columns: 1fr; } .previewcol { position: static; } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <a class="brand" href="#/"><span class="logo" aria-hidden="true">L</span>Lectern</a>
+    <nav class="nav" id="nav" aria-label="导航"></nav>
+    <div class="side-foot">
+      <span class="path" id="wsPath" title=""></span>
+      <button class="btn ghost iconbtn" id="themeBtn" aria-label="切换明暗主题" title="切换明暗主题"></button>
+    </div>
+  </aside>
+  <main class="main" id="main" tabindex="-1"></main>
+</div>
+
+<dialog id="addDlg" aria-labelledby="addTitle">
+  <form id="addForm" method="dialog">
+    <div class="dlg-h"><h2 id="addTitle">添加视频</h2>
+      <button type="button" class="btn ghost iconbtn" data-close aria-label="关闭"></button></div>
+    <div class="dlg-b">
+      <div class="seg" role="tablist" aria-label="来源">
+        <button type="button" role="tab" data-src="url" class="on" aria-selected="true">视频链接</button>
+        <button type="button" role="tab" data-src="file" aria-selected="false">本地文件</button>
+      </div>
+      <div id="srcUrl">
+        <label class="field"><span>链接</span>
+          <input type="url" id="fUrl" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off">
+          <div class="hint">支持 YouTube、Bilibili 等大多数网站。有人工字幕会优先使用。</div></label>
+      </div>
+      <div id="srcFile" hidden>
+        <div class="field">
+          <div class="drop" id="drop">
+            <div>把视频拖到这里，或</div>
+            <div style="margin-top:8px"><button type="button" class="btn sm" id="pickBtn">选择文件…</button></div>
+            <input type="file" id="fFile" accept="video/*,audio/*,.mkv,.webm" hidden>
+            <div class="file" id="fileName"></div>
+            <div class="bar-prog" id="upProg"><i></i></div>
+          </div>
+          <div class="hint">文件会复制到工作区。同目录下的人工字幕（.vtt）不会随浏览器上传，需要的话用命令行处理。</div>
+        </div>
+      </div>
+      <label class="field"><span>课程</span>
+        <input id="fCourse" list="courseList" placeholder="例如 cs143、15-445（可留空）" autocomplete="off">
+        <datalist id="courseList"></datalist>
+        <div class="hint">同一课程的各课时共享一份术语表，译名前后一致。</div></label>
+      <label class="field"><span>课时名称 <small style="font-weight:400;color:var(--faint)">可选</small></span>
+        <input id="fName" placeholder="默认取视频 ID 或文件名" autocomplete="off"></label>
+      <label class="check"><input type="checkbox" id="fBurn" checked>
+        <span>生成烧录字幕的视频<small>额外耗时；学习页本身不需要它</small></span></label>
+      <label class="check"><input type="checkbox" id="fReview">
+        <span>先确认术语，再翻译<small>提取术语后暂停，确认译名后再继续</small></span></label>
+      <div class="err-text" id="addErr" role="alert"></div>
+    </div>
+    <div class="dlg-f">
+      <button type="button" class="btn" data-close>取消</button>
+      <button type="submit" class="btn primary" id="addSubmit">开始处理</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+// ---------- icons (Lucide, MIT) ----------
+const ICONS = {
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  play: '<polygon points="6 3 20 12 6 21 6 3"/>',
+  book: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-14.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',
+  folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  library: '<path d="m16 6 4 14M12 6v14M8 8v12M4 4v16"/>',
+  tag: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838.838-2.872a2 2 0 0 1 .506-.854z"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="1"/>',
+  file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>',
+  palette: '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>',
+  trash: '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+};
+const ic = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+
+// ---------- helpers ----------
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (t) => { t = Math.max(0, Math.floor(t || 0)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0"); };
+const STAGE_ZH = { fetch: "获取", transcribe: "识别", terms: "术语", correct: "校对", translate: "翻译", chapters: "章节", export: "导出" };
+const FLAG_ZH = { corrected: "识别已修正", rewritten: "审校改写", too_fast: "字幕偏快", too_long: "字幕偏长",
+  term_mismatch: "术语未统一", untranslated: "未翻译", low_confidence: "识别把握低", edited: "我改过" };
+const FLAG_KIND = { corrected: "info", rewritten: "accent", too_fast: "warn", too_long: "warn", term_mismatch: "err", untranslated: "err", edited: "ok" };
+const courseName = (id) => id === "_standalone" ? "未分类" : id === "_global" ? "全局" : id;
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts,
+    body: opts.body && typeof opts.body !== "string" ? JSON.stringify(opts.body) : opts.body });
+  if (!r.ok) {
+    let msg = r.status + " " + r.statusText;
+    try { const j = await r.json(); msg = j.detail || msg; } catch {}
+    throw new Error(msg);
+  }
+  return r.json();
+}
+let toastT;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600); }
+
+// ---------- theme ----------
+function applyTheme(t) {
+  if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+  const dark = t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  $("themeBtn").innerHTML = ic(dark ? "sun" : "moon");
+}
+try { applyTheme(localStorage.getItem("lectern-theme")); } catch { applyTheme(null); }
+$("themeBtn").onclick = () => {
+  const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark"
+    : matchMedia("(prefers-color-scheme: dark)").matches;
+  const t = dark ? "light" : "dark"; applyTheme(t);
+  try { localStorage.setItem("lectern-theme", t); } catch {}
+};
+
+// ---------- state ----------
+let LIB = null;          // /api/library
+let GLOSS = [];          // /api/glossaries
+let route = [];
+let pollT = null;
+
+async function refresh() {
+  try {
+    [LIB, GLOSS] = await Promise.all([api("/api/library"), api("/api/glossaries")]);
+    if (!STY) await loadStyles().catch(() => {});
+  } catch (e) { $("main").innerHTML = `<div class="page"><div class="banner err">${ic("alert")}无法连接工作台服务：${esc(e.message)}</div></div>`; return; }
+  renderNav();
+}
+const busy = () => LIB && LIB.jobs.some((j) => j.status === "queued" || j.status === "running");
+function schedule() {
+  clearTimeout(pollT);
+  pollT = setTimeout(async () => {
+    await refresh();
+    const interacting = document.activeElement?.closest(".loginfix") || document.activeElement?.tagName === "SELECT" || document.querySelector(".menu.open");
+    if (route[0] !== "glossary" && route[0] !== "styles" && !interacting) render(true);
+    schedule();
+  }, busy() ? 1500 : 8000);
+}
+
+// ---------- nav ----------
+function renderNav() {
+  const h = location.hash || "#/";
+  const link = (href, icon, label, extra = "") =>
+    `<a href="${href}" class="${h === href || (href !== "#/" && h.startsWith(href + "/")) ? "on" : ""}">${ic(icon)}<span>${esc(label)}</span>${extra}</a>`;
+  const total = LIB.courses.reduce((n, c) => n + c.lessons.length, 0);
+  let s = link("#/", "library", "全部课时", `<span class="n">${total}</span>`);
+  s += `<h4>课程</h4>`;
+  for (const c of LIB.courses) {
+    const run = c.lessons.some((l) => l.status === "running" || l.status === "queued");
+    s += link("#/course/" + encodeURIComponent(c.id), "folder", courseName(c.id),
+      run ? '<span class="dot" title="处理中"></span>' : `<span class="n">${c.lessons.length}</span>`);
+  }
+  if (!LIB.courses.length) s += `<div class="hint" style="padding:2px 10px">还没有课程</div>`;
+  s += `<h4>术语表</h4>`;
+  for (const g of GLOSS) {
+    s += link("#/glossary/" + encodeURIComponent(g.id), "tag", courseName(g.id),
+      g.candidates ? `<span class="n" title="待确认">${g.candidates}</span>` : "");
+  }
+  s += `<h4>设置</h4>` + link("#/styles", "palette", "字幕样式");
+  $("nav").innerHTML = s;
+  $("wsPath").textContent = LIB.workspace; $("wsPath").title = "工作区：" + LIB.workspace;
+  $("courseList").innerHTML = LIB.courses.filter((c) => c.id !== "_standalone").map((c) => `<option value="${esc(c.id)}">`).join("");
+}
+
+// ---------- router ----------
+function parseRoute() { return (location.hash.replace(/^#\/?/, "") || "").split("/").filter(Boolean).map(decodeURIComponent); }
+window.addEventListener("hashchange", () => { route = parseRoute(); renderNav(); render(); $("main").scrollTop = 0; });
+function render(soft = false) {
+  if (!LIB) return;
+  const [view, a, b] = route;
+  if (view === "lesson") return renderLesson(a, b, soft);
+  if (view === "glossary") return soft ? null : renderGlossary(a);
+  if (view === "styles") return soft ? null : a ? renderStyleEditor(a) : renderStyles();
+  return renderLibrary(view === "course" ? a : null, soft);
+}
+
+// ---------- shared bits ----------
+function statusChip(l) {
+  const st = l.status;
+  if (st === "running") return `<span class="chip accent"><span class="pulse"></span>${STAGE_ZH[l.stage] || "处理"}中</span>`;
+  if (st === "queued") return `<span class="chip">排队中</span>`;
+  if (st === "done") return `<span class="chip ok">${ic("check")}已完成</span>`;
+  if (st === "paused") return `<span class="chip warn">待确认术语</span>`;
+  if (st === "failed") return `<span class="chip err">失败</span>`;
+  if (st === "stopped") return `<span class="chip">已停止</span>`;
+  if (st === "broken") return `<span class="chip err">无法读取</span>`;
+  if (st === "incomplete") return `<span class="chip warn">未完成</span>`;
+  return `<span class="chip">未开始</span>`;
+}
+function miniSteps(l) {
+  return `<span class="steps" aria-label="处理进度">${LIB.stages.map((s) =>
+    `<span class="s ${l.stages?.[s] ? "done" : (l.stage === s ? "cur" : "")}" title="${STAGE_ZH[s]}"></span>`).join("")}</span>`;
+}
+function stepper(stages, cur, failed) {
+  return `<div class="stepper">${LIB.stages.map((s) => {
+    const cls = stages?.[s] ? "done" : s === cur ? (failed ? "fail" : "cur") : "";
+    return `<div class="st ${cls}">${STAGE_ZH[s]}</div>`;
+  }).join("")}</div>`;
+}
+function loginFix(jobId) {
+  const cur = LIB.settings?.cookies_from_browser || "chrome";
+  const opts = [["chrome", "Chrome"], ["edge", "Edge"], ["safari", "Safari"], ["firefox", "Firefox"], ["brave", "Brave"]];
+  return `<div class="loginfix">
+    <label for="lf-${jobId}">借用这个浏览器里的 YouTube 登录状态：</label>
+    <select id="lf-${jobId}" style="width:auto;min-height:32px;padding:4px 8px">${opts.map(([v, t]) =>
+      `<option value="${v}" ${v === cur ? "selected" : ""}>${t}</option>`).join("")}</select>
+    <button class="btn primary sm" data-login-retry="${jobId}">${ic("refresh")}保存并重试</button>
+    <div class="hint" style="margin-top:6px;color:inherit;opacity:.85">只在本机读取该浏览器的 cookies 用于下载，不会上传。macOS 可能弹窗询问钥匙串权限，选「允许」。之后的下载都会沿用这个设置。</div></div>`;
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-login-retry]"); if (!b) return;
+  const id = b.dataset.loginRetry, browser = $("lf-" + id).value;
+  b.disabled = true;
+  try {
+    await api("/api/settings", { method: "PUT", body: { cookies_from_browser: browser } });
+    await api(`/api/jobs/${id}/retry`, { method: "POST" });
+    toast("已加入队列，将使用 " + browser + " 的登录状态");
+    await refresh(); render(true); schedule();
+  } catch (ex) { toast("重试失败：" + ex.message); b.disabled = false; }
+});
+const lessonHref = (l) => `#/lesson/${encodeURIComponent(l.course)}/${encodeURIComponent(l.lesson)}`;
+const studyHref = (l) => `/lesson/${encodeURIComponent(l.course)}/${encodeURIComponent(l.lesson)}`;
+
+function rerunMenu(l, id) {
+  const can = l.status !== "running" && l.status !== "queued";
+  const items = can ? [
+    l.status !== "done" ? `<button data-act="resume">${ic("play")}${l.status === "new" ? "开始处理" : "从中断处继续"}</button>` : "",
+    `<div class="lbl">从某一步重新处理</div>`,
+    ...["terms", "correct", "translate", "chapters"].map((s) => `<button data-act="from:${s}">${ic("refresh")}从「${STAGE_ZH[s]}」开始</button>`),
+    `<div class="lbl">导出</div>`,
+    `<button data-act="burn">${ic("play")}生成烧录字幕视频</button>`,
+    `<button data-act="export">${ic("refresh")}重新导出学习页和字幕</button>`,
+  ] : [`<button data-act="stop">${ic("stop")}停止处理</button>`];
+  return `<div class="menu" id="${id}"><button class="btn ghost iconbtn" aria-haspopup="menu" aria-label="更多操作" data-menu>${ic("more")}</button>
+    <div class="menu-pop" role="menu">${items.join("")}</div></div>`;
+}
+async function lessonAction(l, act) {
+  try {
+    if (act === "stop") { await api(`/api/jobs/${l.job}/stop`, { method: "POST" }); toast("会在当前步骤结束后停止"); }
+    else if (act === "resume") { await api("/api/jobs", { method: "POST", body: { lesson: [l.course, l.lesson] } }); toast("已加入队列"); }
+    else if (act.startsWith("from:")) { await api("/api/jobs", { method: "POST", body: { lesson: [l.course, l.lesson], from_stage: act.slice(5) } }); toast("已加入队列"); }
+    else if (act === "burn") { await api("/api/jobs", { method: "POST", body: { lesson: [l.course, l.lesson], from_stage: "export", burn: true } }); toast("已加入队列：生成烧录视频"); }
+    else if (act === "export") { await api(`/api/lessons/${encodeURIComponent(l.course)}/${encodeURIComponent(l.lesson)}/export`, { method: "POST" }); toast("已重新导出"); }
+    await refresh(); render(true); schedule();
+  } catch (e) { toast("操作失败：" + e.message); }
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-menu]");
+  document.querySelectorAll(".menu.open").forEach((m) => { if (!t || m !== t.parentElement) m.classList.remove("open"); });
+  if (t) { t.parentElement.classList.toggle("open"); e.stopPropagation(); }
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".menu.open").forEach((m) => m.classList.remove("open")); });
+
+// ---------- library ----------
+let openLog = null;      // job id whose log is expanded
+let lastLibHtml = "";
+function jobPanel() {
+  const running = LIB.jobs.find((j) => j.status === "running");
+  const queued = LIB.jobs.filter((j) => j.status === "queued");
+  const recentFail = LIB.jobs.find((j) => j.status === "failed" && Date.now() / 1000 - j.finished < 600);
+  if (!running && !queued.length && !recentFail) return "";
+  const j = running || recentFail;
+  let s = `<section class="card job" aria-live="polite">`;
+  if (j) {
+    const label = j.lesson_dir ? j.lesson_dir.split("/").slice(-2).map(courseName).join(" / ") : j.target;
+    const stages = {};
+    const curIdx = LIB.stages.indexOf(j.stage);
+    LIB.stages.forEach((st, i) => { stages[st] = curIdx > i; });
+    s += `<div class="row">${j.status === "running" ? `<span class="chip accent"><span class="pulse"></span>处理中</span>` : `<span class="chip err">失败</span>`}
+      <span class="grow" title="${esc(j.target)}">${esc(label)}</span>
+      ${j.status === "running" ? `<button class="btn sm" data-stop="${j.id}">${ic("stop")}停止</button>` : ""}</div>`;
+    if (j.status === "failed") s += `<div class="banner err" style="margin:12px 0 0">${ic("alert")}<div>${esc(j.error)}${j.error_code === "needs_login" ? loginFix(j.id)
+      : `<br>进度已保存，修好后点课时右侧的「从中断处继续」。`}</div></div>`;
+    else s += stepper(stages, j.stage, false);
+    s += `<details class="more" data-log="${j.id}" ${openLog === j.id ? "open" : ""}><summary>${ic("file")}查看日志</summary><div class="log" id="log-${j.id}"></div></details>`;
+  }
+  if (queued.length) s += `<div class="queue">${queued.map((q) => `<div>排队中：${esc(q.lesson_dir ? q.lesson_dir.split("/").slice(-1)[0] : q.target)}
+    <button class="btn ghost sm" data-stop="${q.id}">取消</button></div>`).join("")}</div>`;
+  return s + `</section>`;
+}
+function fillOpenLogs() { document.querySelectorAll("details[data-log][open]").forEach((d) => fillLog(+d.dataset.log)); }
+async function fillLog(id) {
+  const el = $("log-" + id); if (!el) return;
+  try { const j = await api("/api/jobs/" + id); const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 30;
+    el.textContent = j.log.join("\n"); if (atBottom) el.scrollTop = el.scrollHeight; } catch {}
+}
+function bindJobPanel(root) {
+  root.querySelectorAll("[data-stop]").forEach((b) => b.onclick = async () => {
+    await api(`/api/jobs/${b.dataset.stop}/stop`, { method: "POST" }); toast("会在当前步骤结束后停止"); await refresh(); render(true); });
+  root.querySelectorAll("details[data-log]").forEach((d) => {
+    const id = +d.dataset.log; if (d.open) fillLog(id);
+    d.ontoggle = () => { openLog = d.open ? id : null; if (d.open) fillLog(id); };
+  });
+}
+function renderLibrary(courseId, soft) {
+  const courses = courseId ? LIB.courses.filter((c) => c.id === courseId) : LIB.courses;
+  const lessons = courses.flatMap((c) => c.lessons);
+  const title = courseId ? courseName(courseId) : "全部课时";
+  let s = `<div class="page"><div class="head"><div class="grow">
+      ${courseId ? `<div class="crumb"><a href="#/">全部课时</a></div>` : ""}
+      <h1>${esc(title)}</h1>
+      <div class="sub">${lessons.length} 个课时${courseId && courseId !== "_standalone" ? ` · <a href="#/glossary/${encodeURIComponent(courseId)}">术语表</a>` : ""}</div></div>
+    ${lessons.length ? `<button class="btn primary" id="addBtn">${ic("plus")}添加视频</button>` : ""}</div>`;
+  s += courseStyleBar(courseId);
+  if (!LIB.llm.has_key) s += `<div class="banner warn">${ic("alert")}<div>没有找到大模型 API Key，翻译会失败。请设置环境变量 <span class="mono">DEEPSEEK_API_KEY</span> 后重启 <span class="mono">lectern</span>。</div></div>`;
+  s += jobPanel();
+  if (!lessons.length) {
+    s += `<div class="card empty"><h2>${courseId ? "这个课程还没有课时" : "把第一节课放进来"}</h2>
+      <p>粘贴一个讲座视频链接或选择本地文件。Lectern 会生成准确的中英对照字幕稿、章节和术语表，供你逐句学习。</p>
+      <button class="btn primary" id="addBtn2">${ic("plus")}添加视频</button></div>`;
+  } else {
+    s += `<div class="lessons">`;
+    lessons.forEach((l, i) => {
+      const flags = l.open_flags ? `<a class="chip warn" href="${lessonHref(l)}" title="机器不确定、需要你看一眼的句子">${l.open_flags} 处待复查</a>` : "";
+      const meta = [!courseId && `<a href="#/course/${encodeURIComponent(l.course)}" style="text-decoration:none">${esc(courseName(l.course))}</a>`,
+        l.duration && fmt(l.duration), l.sentences && `${l.sentences} 句`, l.channel && esc(l.channel)].filter(Boolean).join('<span class="sep">·</span>');
+      const canStudy = l.exports?.length || l.stages?.translate;
+      s += `<article class="card lesson">
+        <div style="min-width:0"><a class="t" href="${lessonHref(l)}">${esc(l.title)}</a>
+          <div class="m">${statusChip(l)}${miniSteps(l)}${meta ? `<span>${meta}</span>` : ""}${flags}</div></div>
+        <div class="acts">
+          ${canStudy ? `<a class="btn primary sm" href="${studyHref(l)}">${ic("book")}学习</a>` : ""}
+          <a class="btn sm" href="${lessonHref(l)}">详情</a>
+          ${rerunMenu(l, "m" + i)}
+        </div></article>`;
+    });
+    s += `</div>`;
+  }
+  s += `</div>`;
+  const main = $("main");
+  if (soft && s === lastLibHtml) { fillOpenLogs(); return; }   // nothing changed: keep the DOM (hover, focus, open menus)
+  lastLibHtml = s;
+  const keepScroll = main.scrollTop;
+  main.innerHTML = s;
+  if (soft) main.scrollTop = keepScroll;
+  ($("addBtn") || {}).onclick = () => openAdd(courseId);
+  ($("addBtn2") || {}).onclick = () => openAdd(courseId);
+  bindJobPanel(main);
+  bindCourseStyle(courseId);
+  lessons.forEach((l, i) => { const m = $("m" + i); if (m) m.querySelectorAll("[data-act]").forEach((b) => b.onclick = () => lessonAction(l, b.dataset.act)); });
+}
+
+// ---------- add dialog ----------
+let addSrc = "url", addFile = null;
+function openAdd(courseId) {
+  $("addErr").textContent = ""; $("fUrl").value = ""; $("fName").value = ""; addFile = null; $("fileName").textContent = "";
+  $("upProg").style.display = "none";
+  $("fCourse").value = courseId && courseId !== "_standalone" ? courseId : "";
+  setSrc("url"); $("addDlg").showModal(); $("fUrl").focus();
+}
+function setSrc(src) {
+  addSrc = src;
+  document.querySelectorAll("[data-src]").forEach((b) => { const on = b.dataset.src === src; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+  $("srcUrl").hidden = src !== "url"; $("srcFile").hidden = src !== "file";
+}
+document.querySelectorAll("[data-src]").forEach((b) => b.onclick = () => setSrc(b.dataset.src));
+document.querySelectorAll("#addDlg [data-close]").forEach((b) => { b.onclick = () => $("addDlg").close(); if (!b.textContent.trim()) b.innerHTML = ic("x"); });
+$("pickBtn").onclick = () => $("fFile").click();
+$("fFile").onchange = () => { if ($("fFile").files[0]) chooseFile($("fFile").files[0]); };
+function chooseFile(f) { addFile = f; $("fileName").textContent = `${f.name}（${(f.size / 1048576).toFixed(0)} MB）`; $("addErr").textContent = ""; }
+const drop = $("drop");
+["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (e) => { const f = e.dataTransfer.files[0]; if (f) chooseFile(f); });
+function upload(file) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open("POST", "/api/upload?filename=" + encodeURIComponent(file.name));
+    const bar = $("upProg"); bar.style.display = "block";
+    x.upload.onprogress = (e) => { if (e.lengthComputable) bar.firstElementChild.style.width = (e.loaded / e.total * 100) + "%"; };
+    x.onload = () => x.status < 300 ? resolve(JSON.parse(x.responseText).path) : reject(new Error("上传失败：" + x.status));
+    x.onerror = () => reject(new Error("上传失败"));
+    x.send(file);
+  });
+}
+$("addForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const err = $("addErr"); err.textContent = "";
+  let target = "";
+  if (addSrc === "url") {
+    target = $("fUrl").value.trim();
+    if (!/^https?:\/\//.test(target)) { err.textContent = "请输入以 http:// 或 https:// 开头的视频链接"; $("fUrl").focus(); return; }
+  } else if (!addFile) { err.textContent = "请先选择一个视频文件"; return; }
+  const btn = $("addSubmit"); btn.disabled = true; btn.textContent = addSrc === "file" ? "上传中…" : "提交中…";
+  try {
+    if (addSrc === "file") target = await upload(addFile);
+    let name = $("fName").value.trim();
+    if (!name && addSrc === "file") name = addFile.name.replace(/\.[^.]+$/, "");
+    await api("/api/jobs", { method: "POST", body: { target, course: $("fCourse").value.trim(), name,
+      burn: $("fBurn").checked, review: $("fReview").checked } });
+    $("addDlg").close(); toast("已加入处理队列");
+    const c = $("fCourse").value.trim();
+    location.hash = c ? "#/course/" + encodeURIComponent(c.toLowerCase().replace(/[^\w-]+/g, "-")) : "#/";
+    await refresh(); render(true); schedule();
+  } catch (ex) { err.textContent = ex.message; }
+  finally { btn.disabled = false; btn.textContent = "开始处理"; }
+};
+
+// ---------- lesson detail & review ----------
+let LD = null, ldKey = "", reviewFilter = "open", ldTab = "review";
+async function renderLesson(course, lesson, soft) {
+  const key = course + "/" + lesson;
+  const main = $("main");
+  if (!soft || ldKey !== key) {
+    if (ldKey !== key) { reviewFilter = "open"; ldTab = "review"; }
+    ldKey = key;
+    if (!soft) main.innerHTML = `<div class="page"><div class="sub">加载中…</div></div>`;
+  }
+  let fresh;
+  try { fresh = await api(`/api/lessons/${encodeURIComponent(course)}/${encodeURIComponent(lesson)}`); }
+  catch (e) { main.innerHTML = `<div class="page"><div class="banner err">${ic("alert")}${esc(e.message)}</div><a class="btn" href="#/">返回课程库</a></div>`; return; }
+  if (soft && LD && JSON.stringify(fresh) === JSON.stringify(LD)) { fillOpenLogs(); return; }
+  LD = fresh;
+  if (soft && document.activeElement && document.activeElement.closest(".sent, .menu")) { updateLessonHeader(); return; }
+  const l = LD, keep = main.scrollTop;
+  const running = l.status === "running" || l.status === "queued";
+  const job = l.job && LIB.jobs.find((j) => j.id === l.job);
+  let s = `<div class="page"><div class="head"><div class="grow">
+      <div class="crumb"><a href="#/">全部课时</a> / <a href="#/course/${encodeURIComponent(l.course)}">${esc(courseName(l.course))}</a></div>
+      <h1>${esc(l.title)}</h1>
+      <div class="sub" id="ldStatus">${statusChip(l)}</div></div>
+    <div class="acts" style="display:flex;gap:8px">
+      ${l.stages?.translate ? `<a class="btn primary" href="${studyHref(l)}">${ic("book")}打开学习页</a>` : ""}
+      ${rerunMenu(l, "ldMenu")}</div></div>`;
+  if (l.status === "paused") s += `<div class="banner warn">${ic("alert")}<div>术语已提取，等你确认译名。去 <a href="#/glossary/${encodeURIComponent(l.course === "_standalone" ? "_global" : l.course)}">术语表</a> 确认后，点右上角「⋯ → 从中断处继续」。</div></div>`;
+  if (l.status === "failed" && l.error) s += `<div class="banner err">${ic("alert")}<div>${esc(l.error)}${l.error_code === "needs_login" ? loginFix(l.job)
+    : `<br>进度已保存，修好后点「⋯ → 从中断处继续」。`}</div></div>`;
+  s += `<div class="overview"><div>`;
+  s += `<section class="card box"><h3>处理进度</h3>${stepper(l.stages, l.stage || (l.status === "failed" ? LIB.stages.find((x) => !l.stages[x]) : ""), l.status === "failed")}
+    ${job ? `<details class="more" data-log="${job.id}" ${openLog === job.id ? "open" : ""}><summary>${ic("file")}查看日志</summary><div class="log" id="log-${job.id}"></div></details>` : ""}</section>`;
+  if (l.theme) s += `<section class="card box"><h3>这一讲讲什么</h3><div style="color:var(--muted);font-size:14px">${esc(l.theme)}</div></section>`;
+  s += `</div><div><section class="card box"><h3>信息</h3><dl class="kv">
+      <dt>课程</dt><dd>${esc(courseName(l.course))}</dd>
+      ${l.duration ? `<dt>时长</dt><dd>${fmt(l.duration)}</dd>` : ""}
+      ${l.sentences?.length ? `<dt>句子</dt><dd>${l.sentences.length}</dd>` : ""}
+      ${l.url ? `<dt>来源</dt><dd><a href="${esc(l.url)}" target="_blank" rel="noopener">原视频</a></dd>` : ""}
+      ${l.edits ? `<dt>我改过</dt><dd>${l.edits} 句</dd>` : ""}</dl></section>
+    ${lessonStyleCard(l)}
+    ${l.exports?.length ? `<section class="card box"><h3>导出文件</h3><div class="files">${l.exports.map((f) =>
+      `<a href="/files/${encodeURIComponent(l.course)}/${encodeURIComponent(l.lesson)}/${encodeURIComponent(f)}" download>${ic("download")}${esc(f)}</a>`).join("")}</div></section>` : ""}
+    </div></div>`;
+  if (l.sentences?.length && l.stages?.translate) {
+    s += `<div class="tabs" role="tablist"><button role="tab" data-tab="review" class="${ldTab === "review" ? "on" : ""}">复查</button></div>`;
+    s += `<div id="reviewArea"></div>`;
+  }
+  s += `</div>`;
+  main.innerHTML = s;
+  if (soft) main.scrollTop = keep;
+  bindJobPanel(main);
+  const m = $("ldMenu"); if (m) m.querySelectorAll("[data-act]").forEach((b) => b.onclick = () => lessonAction(l, b.dataset.act));
+  bindLessonStyle(l);
+  if ($("reviewArea")) renderReview();
+}
+function updateLessonHeader() { const el = $("ldStatus"); if (el) el.innerHTML = statusChip(LD); }
+
+function sentNeedsLook(s) { return s.flags.some((f) => LD.review_flags.includes(f)); }
+function renderReview() {
+  const S = LD.sentences;
+  const flagged = S.filter(sentNeedsLook);
+  const open = flagged.filter((s) => !s.reviewed && !s.edit);
+  const counts = {}; flagged.forEach((s) => s.flags.forEach((f) => { if (LD.review_flags.includes(f)) counts[f] = (counts[f] || 0) + 1; }));
+  const edited = S.filter((s) => s.edit);
+  const filters = [["open", `待复查 ${open.length}`], ["all", `全部标记 ${flagged.length}`],
+    ...Object.entries(counts).map(([f, n]) => [f, `${FLAG_ZH[f] || f} ${n}`]), ...(edited.length ? [["edited", `我改过 ${edited.length}`]] : [])];
+  let list = reviewFilter === "open" ? open : reviewFilter === "all" ? flagged : reviewFilter === "edited" ? edited : flagged.filter((s) => s.flags.includes(reviewFilter));
+  let s = `<div class="mini"><video id="miniV" preload="metadata" src="/media/${encodeURIComponent(LD.course)}/${encodeURIComponent(LD.lesson)}"></video></div>
+    <div class="filters" role="group" aria-label="筛选">${filters.map(([k, t]) => `<button class="chip ${reviewFilter === k ? "on" : ""}" data-f="${k}">${esc(t)}</button>`).join("")}
+    <span style="flex:1"></span>${LD.edits || edited.length ? `<button class="btn sm" id="reexp">${ic("refresh")}把修改写进导出文件</button>` : ""}</div>`;
+  if (!flagged.length) s += `<div class="card empty"><h2>没有需要复查的句子</h2><p>识别和翻译都没有触发任何标记。</p></div>`;
+  else if (!list.length) s += `<div class="card empty"><h2>${reviewFilter === "open" ? "都看过了" : "没有符合条件的句子"}</h2>
+    <p>${reviewFilter === "open" ? "所有标记的句子都已确认或修改。" : ""}</p></div>`;
+  else s += `<div class="sents">${list.map(sentCard).join("")}</div>`;
+  const area = $("reviewArea"); area.innerHTML = s;
+  area.querySelectorAll("[data-f]").forEach((b) => b.onclick = () => { reviewFilter = b.dataset.f; renderReview(); });
+  if ($("reexp")) $("reexp").onclick = async () => {
+    try { await api(`/api/lessons/${encodeURIComponent(LD.course)}/${encodeURIComponent(LD.lesson)}/export`, { method: "POST" });
+      toast("学习页、笔记和字幕已更新。烧录视频需在「⋯」里重新生成"); await refresh(); } catch (e) { toast("导出失败：" + e.message); }
+  };
+  area.querySelectorAll(".sent").forEach(bindSent);
+}
+// Token diff (LCS): returns [old, new] HTML with removed tokens struck and added tokens marked.
+function diffHtml(a, b, cjk) {
+  const tok = (t) => cjk ? [...t] : t.split(/(\s+)/).filter((x) => x !== "");
+  const A = tok(a), B = tok(b), n = A.length, m = B.length;
+  if (n * m > 250000) return [esc(a), esc(b)];
+  const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+    L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  let i = 0, j = 0, oa = "", ob = "";
+  const del = (t) => /^\s+$/.test(t) ? t : `<del>${esc(t)}</del>`, ins = (t) => /^\s+$/.test(t) ? t : `<ins>${esc(t)}</ins>`;
+  while (i < n || j < m) {
+    if (i < n && j < m && A[i] === B[j]) { oa += esc(A[i]); ob += esc(B[j]); i++; j++; }
+    else if (j < m && (i === n || L[i][j + 1] >= L[i + 1][j])) ob += ins(B[j++]);
+    else oa += del(A[i++]);
+  }
+  return [oa.replace(/<\/del>(\s*)<del>/g, "$1"), ob.replace(/<\/ins>(\s*)<ins>/g, "$1")];
+}
+const NOTE_ZH = { accuracy: "准确性", readability: "可读性", terminology: "术语", term: "术语", fluency: "通顺" };
+const noteZh = (t) => esc(t).replace(/^(\w+)\s*[:：]\s*/, (m, k) => NOTE_ZH[k.toLowerCase()] ? `<b>${NOTE_ZH[k.toLowerCase()]}</b>：` : m);
+function sentCard(s) {
+  const flags = s.flags.filter((f) => LD.review_flags.includes(f) || f === "edited");
+  const cur = s.edit ?? s.target;
+  const [enOld, enNew] = s.source_original ? diffHtml(s.source_original, s.source, false) : ["", esc(s.source)];
+  let body = `<div class="en">${enNew}</div>`;
+  if (s.source_original) body += `<div class="was">识别原文：${enOld}${s.correction_note ? `<div class="why">${esc(s.correction_note)}</div>` : ""}</div>`;
+  const shownDraft = s.target_draft && !s.edit;
+  const [zhOld, zhNew] = shownDraft ? diffHtml(s.target_draft, cur, true) : ["", esc(cur)];
+  body += `<div class="zh ${s.edit ? "mine" : ""}">${zhNew}</div>`;
+  if (s.edit) body += `<div class="was">机器译文：${esc(s.target)}</div>`;
+  if (s.target_draft) body += `<div class="was">初稿：${shownDraft ? zhOld : esc(s.target_draft)}${s.review_note ? `<div class="why">${noteZh(s.review_note)}</div>` : ""}</div>`;
+  return `<article class="card sent ${s.reviewed || s.edit ? "reviewed" : ""}" data-id="${s.id}">
+    <div class="top"><button class="time" data-play aria-label="播放这一句">${ic("play")}${fmt(s.start)}</button>
+      ${flags.map((f) => `<span class="chip ${FLAG_KIND[f] || ""}">${FLAG_ZH[f] || f}</span>`).join("")}
+      ${s.edit ? `<span class="chip ok">我改过</span>` : s.reviewed ? `<span class="chip ok">${ic("check")}已确认</span>` : ""}
+      <span class="grow"></span>
+      <span class="acts">
+        ${!s.edit ? `<button class="btn sm ${s.reviewed ? "ghost" : ""}" data-ok>${s.reviewed ? "撤销确认" : ic("check") + "没问题"}</button>` : ""}
+        <button class="btn sm" data-edit>${ic("edit")}改译文</button>
+        ${shownDraft && s.target_draft !== s.target ? `<button class="btn ghost sm" data-draft title="不要审校的改动，用初稿作为我的译文">${ic("undo")}用初稿</button>` : ""}
+        ${s.edit ? `<button class="btn ghost sm" data-revert title="恢复机器译文">${ic("undo")}恢复</button>` : ""}
+      </span></div>
+    ${body}
+    <div class="editor"><textarea rows="2" aria-label="我的译文">${esc(cur)}</textarea>
+      <div class="bar"><span class="hint" style="flex:1;margin:0">⌘↩ 保存 · Esc 取消。重新处理这节课也不会覆盖你的修改。</span>
+      <button class="btn sm" data-cancel>取消</button><button class="btn primary sm" data-save>保存</button></div></div>
+  </article>`;
+}
+let stopAt = null;
+function bindSent(el) {
+  const id = +el.dataset.id, s = LD.sentences.find((x) => x.id === id);
+  const url = `/api/lessons/${encodeURIComponent(LD.course)}/${encodeURIComponent(LD.lesson)}/sentences/${id}`;
+  const update = (r) => { Object.assign(s, r); renderReview(); };
+  el.querySelector("[data-play]").onclick = () => {
+    const v = $("miniV"); v.currentTime = Math.max(0, s.start - 0.15); stopAt = s.end + 0.2; v.play();
+  };
+  const ok = el.querySelector("[data-ok]");
+  if (ok) ok.onclick = async () => { try { update(await api(url, { method: "PUT", body: { reviewed: !s.reviewed } })); refresh(); } catch (e) { toast(e.message); } };
+  el.querySelector("[data-edit]").onclick = () => { el.classList.add("editing"); const t = el.querySelector("textarea"); t.focus(); t.setSelectionRange(t.value.length, t.value.length); };
+  el.querySelector("[data-cancel]").onclick = () => el.classList.remove("editing");
+  const dr = el.querySelector("[data-draft]");
+  if (dr) dr.onclick = async () => { try { update(await api(url, { method: "PUT", body: { target: s.target_draft } })); toast("已改用初稿"); refresh(); } catch (e) { toast("保存失败：" + e.message); } };
+  const save = async () => {
+    const v = el.querySelector("textarea").value.trim();
+    try { update(await api(url, { method: "PUT", body: { target: v } })); toast(v && v !== s.target ? "已保存你的译文" : "已恢复机器译文"); refresh(); }
+    catch (e) { toast("保存失败：" + e.message); }
+  };
+  el.querySelector("[data-save]").onclick = save;
+  el.querySelector("textarea").onkeydown = (e) => {
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save(); }
+    if (e.key === "Escape") { e.stopPropagation(); el.classList.remove("editing"); }
+  };
+  const rv = el.querySelector("[data-revert]");
+  if (rv) rv.onclick = async () => { try { update(await api(url, { method: "PUT", body: { target: null } })); toast("已恢复机器译文"); refresh(); } catch (e) { toast(e.message); } };
+}
+document.addEventListener("timeupdate", (e) => {
+  if (e.target.id === "miniV" && stopAt !== null && e.target.currentTime >= stopAt) { e.target.pause(); stopAt = null; }
+}, true);
+
+// ---------- glossary ----------
+let G = null, gDirty = false, gFilter = "all", gQuery = "";
+async function renderGlossary(gid) {
+  const main = $("main");
+  main.innerHTML = `<div class="page"><div class="sub">加载中…</div></div>`;
+  try { G = await api("/api/glossary/" + encodeURIComponent(gid)); } catch (e) {
+    main.innerHTML = `<div class="page"><div class="banner err">${ic("alert")}${esc(e.message)}</div></div>`; return; }
+  G.terms.forEach((t) => { t._orig = serial(t); });
+  gDirty = false; gFilter = G.terms.some((t) => t.status !== "confirmed") ? "candidate" : "all"; gQuery = "";
+  drawGlossary();
+}
+function drawGlossary() {
+  const isGlobal = G.id === "_global";
+  const T = G.terms;
+  const cand = T.filter((t) => t.status !== "confirmed").length, conf = T.length - cand, confl = T.filter((t) => t.conflict).length;
+  const q = gQuery.toLowerCase();
+  const rows = T.map((t, i) => ({ t, i })).filter(({ t }) =>
+    (gFilter === "all" || (gFilter === "candidate" && t.status !== "confirmed") || (gFilter === "confirmed" && t.status === "confirmed") || (gFilter === "conflict" && t.conflict))
+    && (!q || t.source.toLowerCase().includes(q) || (t.target || "").toLowerCase().includes(q)));
+  let s = `<div class="page"><div class="head"><div class="grow">
+      <div class="crumb">术语表</div><h1>${esc(courseName(G.id))}</h1>
+      <div class="sub">${isGlobal ? "所有课程共用；课程术语表里的同名术语优先。" : `课程「${esc(G.id)}」的 ${G.lessons.length} 个课时共用。`}
+        已确认的译名不会被重新处理覆盖。</div></div></div>`;
+  if (!T.length) {
+    s += `<div class="card empty"><h2>还没有术语</h2><p>处理一节课后，Lectern 会自动提取候选术语放到这里，等你确认。</p></div></div>`;
+    $("main").innerHTML = s; return;
+  }
+  s += `<div class="toolbar"><div class="filters" style="margin:0">
+      ${[["all", `全部 ${T.length}`], ["candidate", `待确认 ${cand}`], ["confirmed", `已确认 ${conf}`], ...(confl ? [["conflict", `有冲突 ${confl}`]] : [])]
+        .map(([k, t]) => `<button class="chip ${gFilter === k ? "on" : ""}" data-gf="${k}">${t}</button>`).join("")}</div>
+      <span class="grow"></span>
+      <input type="search" id="gq" placeholder="搜索术语…" value="${esc(gQuery)}" aria-label="搜索术语">
+      ${rows.some(({ t }) => t.status !== "confirmed") ? `<button class="btn sm" id="confirmAll">${ic("check")}确认当前列表全部</button>` : ""}</div>`;
+  s += `<div class="card" style="overflow:auto"><table class="gtable"><thead><tr>
+      <th>英文</th><th style="width:34%">译名</th><th class="hide-s" title="字幕和笔记里直接用英文原词">保留英文</th><th>状态</th><th></th></tr></thead><tbody>`;
+  for (const { t, i } of rows) {
+    s += `<tr data-i="${i}" class="${t._orig !== serial(t) ? "dirty" : ""}">
+      <td class="src">${esc(t.source)}${t.aliases?.length ? `<small>也写作 ${esc(t.aliases.join("、"))}</small>` : ""}</td>
+      <td><input type="text" value="${esc(t.target)}" aria-label="${esc(t.source)} 的译名" ${t.keep_source ? 'placeholder="（字幕中保留英文）"' : ""}>
+        ${t.explanation ? `<div class="expl">${esc(t.explanation)}</div>` : ""}
+        ${t.conflict ? `<div class="conf">其他课时建议：${esc(t.conflict.replace(/^also proposed:\s*/i, ""))}</div>` : ""}</td>
+      <td class="hide-s"><label class="check" style="padding:6px 0"><input type="checkbox" data-keep ${t.keep_source ? "checked" : ""} aria-label="保留英文"></label></td>
+      <td>${t.status === "confirmed" ? `<button class="chip ok" data-st title="点击改回待确认" style="border:0;cursor:pointer">${ic("check")}已确认</button>`
+        : `<button class="btn sm" data-st>确认</button>`}</td>
+      <td><button class="btn ghost iconbtn" data-del aria-label="删除 ${esc(t.source)}" title="删除">${ic("trash")}</button></td></tr>`;
+  }
+  s += `</tbody></table></div>`;
+  s += `<div class="card savebar" id="savebar" ${gDirty ? "" : "hidden"}><span class="grow">有未保存的修改</span>
+      <button class="btn sm" id="gReset">放弃</button><button class="btn primary sm" id="gSave">保存</button></div>`;
+  s += `<div class="hint" style="margin-top:14px">术语表文件：<span class="mono">${esc(G.path)}</span></div></div>`;
+  const main = $("main"), keep = main.scrollTop;
+  main.innerHTML = s; main.scrollTop = keep;
+  main.querySelectorAll("[data-gf]").forEach((b) => b.onclick = () => { gFilter = b.dataset.gf; drawGlossary(); });
+  const gq = $("gq"); gq.oninput = () => { gQuery = gq.value; const pos = gq.selectionStart; drawGlossary(); const n = $("gq"); n.focus(); n.setSelectionRange(pos, pos); };
+  main.querySelectorAll("tr[data-i]").forEach((tr) => {
+    const t = G.terms[+tr.dataset.i];
+    // a human edit is a decision: confirm the Term so a later terms run can't overwrite it
+    const confirmByEdit = () => {
+      if (t.status === "confirmed") return;
+      t.status = "confirmed"; t.conflict = "";
+      const st = tr.querySelector("[data-st]");
+      st.outerHTML = `<span class="chip ok" title="你改过，已自动确认">${ic("check")}已确认</span>`;
+    };
+    const mark = () => { confirmByEdit(); tr.classList.toggle("dirty", t._orig !== serial(t)); setDirty(); };
+    tr.querySelector("input[type=text]").oninput = (e) => { t.target = e.target.value; mark(); };
+    tr.querySelector("[data-keep]").onchange = (e) => { t.keep_source = e.target.checked; mark(); };
+    tr.querySelector("[data-st]").onclick = () => { t.status = t.status === "confirmed" ? "candidate" : "confirmed"; if (t.status === "confirmed") t.conflict = ""; setDirty(); drawGlossary(); };
+    tr.querySelector("[data-del]").onclick = () => { G.terms.splice(+tr.dataset.i, 1); setDirty(); drawGlossary(); };
+  });
+  if ($("confirmAll")) $("confirmAll").onclick = () => { rows.forEach(({ t }) => { t.status = "confirmed"; t.conflict = ""; }); setDirty(); drawGlossary(); };
+  if ($("gSave")) $("gSave").onclick = saveGlossary;
+  if ($("gReset")) $("gReset").onclick = () => renderGlossary(G.id);
+}
+function serial(t) { const { _orig, ...rest } = t; return JSON.stringify({ ...rest, _orig: undefined }); }
+function setDirty() { gDirty = true; const b = $("savebar"); if (b) b.hidden = false; }
+async function saveGlossary() {
+  const terms = G.terms.map(({ _orig, key, ...t }) => t);
+  try {
+    await api("/api/glossary/" + encodeURIComponent(G.id), { method: "PUT", body: { terms } });
+    gDirty = false; await refresh();
+    G.terms.forEach((t) => { t._orig = serial(t); });
+    drawGlossary();
+    if (G.lessons.length) askApply(); else toast("已保存");
+  } catch (e) { toast("保存失败：" + e.message); }
+}
+function askApply() {
+  const bar = $("savebar"); bar.hidden = false;
+  bar.innerHTML = `<span class="grow">已保存。要用新的术语表重新校对和翻译这 ${G.lessons.length} 个课时吗？（约每节课 1–3 分钟，你的人工修改会保留）</span>
+    <button class="btn sm" id="applyNo">以后再说</button><button class="btn primary sm" id="applyYes">${ic("refresh")}重新处理</button>`;
+  $("applyNo").onclick = () => { bar.hidden = true; drawGlossary(); };
+  $("applyYes").onclick = async () => {
+    try { const r = await api(`/api/glossary/${encodeURIComponent(G.id)}/apply`, { method: "POST" });
+      toast(`已加入队列：${r.queued.length} 个课时`); bar.hidden = true; await refresh(); schedule(); }
+    catch (e) { toast(e.message); }
+  };
+}
+window.addEventListener("beforeunload", (e) => { if (gDirty && route[0] === "glossary") { e.preventDefault(); e.returnValue = ""; } });
+
+// ---------- Subtitle Styles ----------
+let STY = null, FONTS = null, E = null, eDirty = false, eSample = null, restyleAsk = null;
+const LAYOUT_ZH = { stacked: "都在底部", split: "中文在顶部 · 英文在底部" };
+async function loadStyles() { STY = await api("/api/subtitle-styles"); return STY; }
+const styleName = (id) => (STY?.styles.find((s) => s.id === id) || {}).name || id;
+
+// the same rendering rules as the study page overlay: px at 1080p, scaled to the frame width (16:9)
+function subOverlay(st, zh, en) {
+  const ln = (l, txt, cls) => `<span class="ln ${cls}" style="font-family:&quot;${esc(l.font)}&quot;,'PingFang SC',sans-serif;color:${l.color};font-weight:${l.bold ? 700 : 400};--fs:${l.size};--ol:${l.outline};--sh:${l.shadow};--sp:${l.spacing || 0};--oc:${l.outline_color}">${esc(txt)}</span>`;
+  const a = ln(st.target, zh, "zh"), b = ln(st.source, en, "en");
+  const lines = st.layout === "split" || st.target_first ? a + b : b + a;
+  return `<div class="ov ${st.layout === "split" ? "split" : ""} ${st.box ? "box" : ""}" style="--mv:${st.margin_v}">${lines}</div>`;
+}
+const SAMPLE = { zh: "耦合不是坏事，关键是选对耦合的方式。", en: "Coupling isn't bad; the point is choosing the right kind." };
+
+async function renderStyles() {
+  const main = $("main");
+  try { await loadStyles(); } catch (e) { main.innerHTML = `<div class="page"><div class="banner err">${ic("alert")}${esc(e.message)}</div></div>`; return; }
+  let s = `<div class="page"><div class="head"><div class="grow"><div class="crumb">设置</div><h1>字幕样式</h1>
+      <div class="sub">字体、字号、颜色和位置。烧录视频、.ass 字幕和学习页的字幕都用它。每个课程可以单独选样式，没选的用默认样式。</div></div>
+      <button class="btn" id="impBtn">${ic("upload")}导入 .ass 模板</button>
+      <button class="btn primary" id="newBtn">${ic("plus")}新建样式</button>
+      <input type="file" id="impFile" accept=".ass,.ssa" hidden multiple></div><div class="styles">`;
+  for (const st of STY.styles) {
+    const isDef = st.id === STY.default;
+    s += `<article class="card stylecard" data-sid="${esc(st.id)}">
+      <a class="subframe" href="#/styles/${encodeURIComponent(st.id)}" aria-label="编辑 ${esc(st.name)}">${subOverlay(st, SAMPLE.zh, SAMPLE.en)}</a>
+      <div class="sc-body"><div class="sc-title"><b>${esc(st.name)}</b>${isDef ? `<span class="chip accent">默认</span>` : ""}${st.builtin ? `<span class="chip">内置</span>` : ""}</div>
+        <div class="hint">${esc(st.target.font)} · ${LAYOUT_ZH[st.layout]}${st.lessons.length ? ` · ${st.lessons.length} 节课在用` : ""}</div>
+        <div class="acts">
+          ${isDef ? "" : `<button class="btn sm" data-def>设为默认</button>`}
+          ${st.builtin ? "" : `<a class="btn sm" href="#/styles/${encodeURIComponent(st.id)}">${ic("edit")}编辑</a>`}
+          <button class="btn ghost sm" data-dup>${ic("copy")}复制</button>
+          ${st.builtin ? "" : `<button class="btn ghost iconbtn" data-del aria-label="删除 ${esc(st.name)}" title="删除">${ic("trash")}</button>`}
+        </div></div></article>`;
+  }
+  s += `</div><div class="hint" style="margin-top:14px">每节课的字幕样式在课程页里选。样式文件保存在 <span class="mono">~/.config/lectern/subtitle-styles/</span>。</div></div>`;
+  main.innerHTML = s;
+  $("newBtn").onclick = () => dupStyle(STY.styles.find((x) => x.id === STY.default) || STY.styles[0], "新样式");
+  $("impBtn").onclick = () => $("impFile").click();
+  $("impFile").onchange = async (e) => {
+    let n = 0;
+    for (const f of e.target.files) {
+      try {
+        const r = await fetch("/api/subtitle-styles/import?name=" + encodeURIComponent(f.name.replace(/\.(ass|ssa)$/i, "")), { method: "POST", body: await f.text() });
+        if (!r.ok) throw new Error((await r.json()).detail || r.statusText); n++;
+      } catch (err) { toast(`${f.name}：${err.message}`); }
+    }
+    if (n) { toast(`已导入 ${n} 个样式`); renderStyles(); }
+  };
+  main.querySelectorAll(".stylecard").forEach((card) => {
+    const st = STY.styles.find((x) => x.id === card.dataset.sid);
+    const q = (sel) => card.querySelector(sel);
+    if (q("[data-def]")) q("[data-def]").onclick = async () => {
+      try { await api("/api/settings/subtitle-style", { method: "PUT", body: { id: st.id } }); toast(`默认样式：${st.name}。没单独选样式的课程会用它`); await refresh(); renderStyles(); }
+      catch (e) { toast(e.message); } };
+    q("[data-dup]").onclick = () => dupStyle(st, st.name + " 副本");
+    if (q("[data-del]")) q("[data-del]").onclick = async () => {
+      const users = st.lessons.length ? `\n有 ${st.lessons.length} 节课在用它，删除后改用默认样式（已烧录的视频不变）。` : "";
+      if (!confirm(`删除样式「${st.name}」？${users}`)) return;
+      try { await api("/api/subtitle-styles/" + encodeURIComponent(st.id), { method: "DELETE" }); toast("已删除"); await refresh(); renderStyles(); }
+      catch (e) { toast(e.message); } };
+  });
+}
+async function dupStyle(st, name) {
+  const { id, builtin, lessons, ...rest } = st;
+  try { const r = await api("/api/subtitle-styles", { method: "POST", body: { ...rest, name } }); location.hash = "#/styles/" + encodeURIComponent(r.id); }
+  catch (e) { toast(e.message); }
+}
+
+async function renderStyleEditor(sid) {
+  const main = $("main");
+  main.innerHTML = `<div class="page"><div class="sub">加载中…</div></div>`;
+  try { await loadStyles(); } catch (e) { main.innerHTML = `<div class="page"><div class="banner err">${ic("alert")}${esc(e.message)}</div></div>`; return; }
+  const st = STY.styles.find((x) => x.id === sid);
+  if (!st) { main.innerHTML = `<div class="page"><div class="banner err">${ic("alert")}没有这个样式。<a href="#/styles">返回字幕样式</a></div></div>`; return; }
+  E = JSON.parse(JSON.stringify(st)); eDirty = false;
+  if (!FONTS) api("/api/fonts").then((r) => { FONTS = r.fonts; const dl = $("fontList"); if (dl) dl.innerHTML = FONTS.map((f) => `<option value="${esc(f)}">`).join(""); }).catch(() => {});
+  if (eSample === null) {   // a real frame + sentence from the newest finished Lesson, if any
+    eSample = false;
+    const l = LIB.courses.flatMap((c) => c.lessons).find((x) => x.exports?.length);
+    if (l) try {
+      const d = await api(`/api/lessons/${encodeURIComponent(l.course)}/${encodeURIComponent(l.lesson)}`);
+      const seg = d.sentences.find((g) => g.start > 60 && g.target.length > 10 && g.target.length <= 22 && g.source.length < 70)
+        || d.sentences[0];
+      if (seg) eSample = { video: `/media/${encodeURIComponent(l.course)}/${encodeURIComponent(l.lesson)}`, t: (seg.start + seg.end) / 2, zh: seg.target, en: seg.source };
+    } catch {}
+  }
+  drawStyleEditor();
+}
+function drawStyleEditor() {
+  const ro = E.builtin;
+  const lineForm = (k, label) => { const l = E[k]; return `<fieldset class="lineform" data-line="${k}" ${ro ? "disabled" : ""}><legend>${label}</legend>
+      <label class="field"><span>字体</span><input type="text" list="fontList" data-k="font" value="${esc(l.font)}" autocomplete="off"></label>
+      <div class="row2">
+        <label class="field"><span>字号 <output>${l.size}</output></span><input type="range" min="20" max="120" step="1" data-k="size" value="${l.size}"></label>
+        <label class="field"><span>颜色</span><input type="color" data-k="color" value="${l.color}"></label></div>
+      <div class="row2">
+        <label class="field"><span>描边 <output>${l.outline}</output></span><input type="range" min="0" max="8" step="0.1" data-k="outline" value="${l.outline}"></label>
+        <label class="field"><span>描边颜色</span><input type="color" data-k="outline_color" value="${l.outline_color}"></label></div>
+      <div class="row2">
+        <label class="field"><span>阴影 <output>${l.shadow}</output></span><input type="range" min="0" max="6" step="0.1" data-k="shadow" value="${l.shadow}"></label>
+        <label class="field"><span>字间距 <output>${l.spacing || 0}</output></span><input type="range" min="0" max="12" step="0.5" data-k="spacing" value="${l.spacing || 0}"></label></div>
+      <label class="check"><input type="checkbox" data-k="bold" ${l.bold ? "checked" : ""}>粗体</label></fieldset>`; };
+  const smp = eSample || SAMPLE;
+  let s = `<div class="page"><div class="head"><div class="grow"><div class="crumb"><a href="#/styles">字幕样式</a></div>
+      <h1>${esc(E.name)}</h1><div class="sub">${ro ? "内置样式不能修改，复制一份再改。" : E.lessons.length ? `${E.lessons.length} 节课在用这个样式。` : "还没有课程在用这个样式，可在课程页选择。"}</div></div>
+      ${ro ? `<button class="btn primary" id="dupBtn">${ic("copy")}复制为我的样式</button>` : ""}</div>
+    <div class="styleedit"><div class="previewcol">
+      <div class="subframe big">${eSample ? `<video src="${eSample.video}#t=${eSample.t.toFixed(1)}" preload="auto" muted playsinline></video>` : ""}<div id="pv">${subOverlay(E, smp.zh, smp.en)}</div></div>
+      <div class="hint">${eSample ? "预览用的是你课程里的真实画面和字幕。" : "添加课程后，这里会用真实画面预览。"}字号、描边按 1080p 计，其他分辨率按比例缩放。</div></div>
+    <div class="formcol">
+      <fieldset ${ro ? "disabled" : ""}>
+      <label class="field"><span>名称</span><input type="text" id="eName" value="${esc(E.name)}"></label>
+      <div class="field"><span>位置</span><div class="seg" style="margin:0" id="eLayout">
+        ${Object.entries(LAYOUT_ZH).map(([k, t]) => `<button type="button" data-v="${k}" class="${E.layout === k ? "on" : ""}">${t}</button>`).join("")}</div></div>
+      ${E.layout === "stacked" ? `<div class="field"><span>上下顺序</span><div class="seg" style="margin:0" id="eOrder">
+        <button type="button" data-v="1" class="${E.target_first ? "on" : ""}">中文在上</button><button type="button" data-v="0" class="${E.target_first ? "" : "on"}">英文在上</button></div></div>` : ""}
+      <label class="field"><span>${E.layout === "split" ? "距上下边缘" : "距底边"} <output>${E.margin_v}</output></span><input type="range" min="0" max="200" step="1" id="eMargin" value="${E.margin_v}"></label>
+      <label class="check"><input type="checkbox" id="eBox" ${E.box ? "checked" : ""}><span>半透明底框<small>代替描边，花哨背景上更易读</small></span></label>
+      </fieldset>
+      ${lineForm("target", "中文")}${lineForm("source", "英文")}
+      <datalist id="fontList">${(FONTS || []).map((f) => `<option value="${esc(f)}">`).join("")}</datalist>
+    </div></div>
+    <div class="card savebar" id="savebar" ${eDirty ? "" : "hidden"}><span class="grow">有未保存的修改</span>
+      <button class="btn sm" id="eReset">放弃</button><button class="btn primary sm" id="eSave">保存</button></div></div>`;
+  const main = $("main"), keep = main.scrollTop;
+  main.innerHTML = s; main.scrollTop = keep;
+  const v = main.querySelector(".subframe video"); if (v) v.addEventListener("loadedmetadata", () => { v.currentTime = eSample.t; });
+  if ($("dupBtn")) $("dupBtn").onclick = () => dupStyle(E, E.name + " 副本");
+  const pv = () => { $("pv").innerHTML = subOverlay(E, smp.zh, smp.en); };
+  const dirty = () => { eDirty = true; $("savebar").hidden = false; pv(); };
+  if (ro) return;
+  $("eName").oninput = (e) => { E.name = e.target.value; dirty(); };
+  $("eLayout").querySelectorAll("button").forEach((b) => b.onclick = () => { E.layout = b.dataset.v; eDirty = true; drawStyleEditor(); });
+  if ($("eOrder")) $("eOrder").querySelectorAll("button").forEach((b) => b.onclick = () => { E.target_first = b.dataset.v === "1"; eDirty = true; drawStyleEditor(); });
+  $("eMargin").oninput = (e) => { E.margin_v = +e.target.value; e.target.previousElementSibling.querySelector("output").textContent = e.target.value; dirty(); };
+  $("eBox").onchange = (e) => { E.box = e.target.checked; dirty(); };
+  main.querySelectorAll(".lineform").forEach((fs) => {
+    const l = E[fs.dataset.line];
+    fs.querySelectorAll("[data-k]").forEach((inp) => inp.oninput = inp.onchange = () => {
+      const k = inp.dataset.k;
+      l[k] = inp.type === "checkbox" ? inp.checked : inp.type === "range" ? +inp.value : inp.value;
+      const out = inp.closest(".field")?.querySelector("output"); if (out) out.textContent = inp.value;
+      dirty();
+    });
+  });
+  $("eReset").onclick = () => renderStyleEditor(E.id);
+  $("eSave").onclick = async () => {
+    const { lessons, builtin, ...body } = E;
+    try {
+      const r = await api("/api/subtitle-styles/" + encodeURIComponent(E.id), { method: "PUT", body });
+      eDirty = false; E = r;
+      if (!r.lessons.length) { toast("已保存"); drawStyleEditor(); return; }
+      await api("/api/restyle", { method: "POST", body: { style: r.id } });     // study pages + .ass now; video on request
+      drawStyleEditor();
+      const bar = $("savebar"); bar.hidden = false;
+      bar.innerHTML = `<span class="grow">已保存，${r.lessons.length} 节课的学习页和 .ass 字幕已更新。烧录视频要重新生成吗？（每节约 2 分钟）</span>
+        <button class="btn sm" id="rbNo">不用</button><button class="btn primary sm" id="rbYes">${ic("refresh")}重新烧录</button>`;
+      $("rbNo").onclick = () => { bar.hidden = true; };
+      $("rbYes").onclick = async () => {
+        try { const q = await api("/api/restyle", { method: "POST", body: { style: r.id, burn: true } });
+          toast(q.queued.length ? `已加入队列：${q.queued.length} 节课` : "这些课时还没有烧录视频，无需重新生成"); bar.hidden = true; await refresh(); schedule(); }
+        catch (e) { toast(e.message); } };
+    } catch (e) { toast("保存失败：" + e.message); }
+  };
+}
+window.addEventListener("beforeunload", (e) => { if (eDirty && route[0] === "styles") { e.preventDefault(); e.returnValue = ""; } });
+
+// lesson page: this Lesson's Style, and whether the burned video still matches it
+function lessonStyleCard(l) {
+  const st = l.subtitle_style;
+  if (!st || !STY || !l.stages?.translate) return "";
+  const busy = l.status === "running" || l.status === "queued";
+  let video;
+  if (!st.has_video) video = `<span class="hint" style="margin:0">还没有烧录视频</span><button class="btn sm" data-burn>${ic("play")}生成烧录视频</button>`;
+  else if (st.burned?.current) video = `<span class="chip ok">${ic("check")}烧录视频已是这个样式</span>`;
+  else video = `<span class="chip warn">烧录视频是${st.burned ? `「${esc(st.burned.name)}」` : "旧"}样式</span><button class="btn primary sm" data-burn>${ic("refresh")}用新样式重新烧录</button>`;
+  return `<section class="card box"><h3>字幕样式</h3>
+    <select id="lessonStyle" aria-label="这节课的字幕样式" style="width:100%">
+      <option value="">跟随课程（${esc(st.course_default)}）</option>
+      ${STY.styles.map((x) => `<option value="${esc(x.id)}" ${st.chosen === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
+    <div class="stylestate">${busy ? `<span class="hint" style="margin:0">处理中…</span>` : video}</div>
+    <div class="hint">学习页和 .ass 字幕立即换；烧录视频要重新生成（约 2 分钟）。<a href="#/styles">管理样式</a></div></section>`;
+}
+function bindLessonStyle(l) {
+  const sel = $("lessonStyle"); if (!sel) return;
+  const base = `/api/lessons/${encodeURIComponent(l.course)}/${encodeURIComponent(l.lesson)}`;
+  sel.onchange = async () => {
+    try { LD.subtitle_style = await api(base + "/subtitle-style", { method: "PUT", body: { id: sel.value } });
+      toast(`这节课改用「${LD.subtitle_style.name}」`); render(); }
+    catch (e) { toast(e.message); } };
+  const b = document.querySelector("[data-burn]");
+  if (b) b.onclick = () => lessonAction(l, "burn");
+}
+
+// course page: which Style this Course uses
+function courseStyleBar(courseId) {
+  if (!courseId || courseId === "_standalone" || !STY) return "";
+  const c = LIB.courses.find((x) => x.id === courseId) || {};
+  const def = styleName(STY.default);
+  let s = `<label class="stylepick">${ic("palette")}<span>字幕样式</span><select id="courseStyle" aria-label="这个课程的字幕样式">
+    <option value="">默认（${esc(def)}）</option>
+    ${STY.styles.map((x) => `<option value="${esc(x.id)}" ${c.subtitle_style === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}
+    </select><a href="#/styles">管理</a></label>`;
+  if (restyleAsk && restyleAsk.course === courseId) s += `<div class="card savebar" style="position:static;margin:0 0 14px"><span class="grow">学习页和 .ass 字幕已换成新样式。已烧录的视频要重新生成吗？（每节约 2 分钟）</span>
+    <button class="btn sm" id="rsNo">不用</button><button class="btn primary sm" id="rsYes">${ic("refresh")}重新烧录</button></div>`;
+  return s;
+}
+function bindCourseStyle(courseId) {
+  const sel = $("courseStyle"); if (!sel) return;
+  sel.onchange = async () => {
+    try {
+      await api(`/api/courses/${encodeURIComponent(courseId)}/subtitle-style`, { method: "PUT", body: { id: sel.value } });
+      const r = await api("/api/restyle", { method: "POST", body: { course: courseId } });
+      await refresh();
+      restyleAsk = r.updated ? { course: courseId } : null;
+      toast(`「${courseId}」改用 ${sel.value ? styleName(sel.value) : "默认样式"}`); render();
+    } catch (e) { toast(e.message); }
+  };
+  if ($("rsNo")) $("rsNo").onclick = () => { restyleAsk = null; render(); };
+  if ($("rsYes")) $("rsYes").onclick = async () => {
+    try { const q = await api("/api/restyle", { method: "POST", body: { course: courseId, burn: true } });
+      restyleAsk = null; toast(q.queued.length ? `已加入队列：${q.queued.length} 节课` : "还没有烧录视频，无需重新生成"); await refresh(); render(); schedule(); }
+    catch (e) { toast(e.message); } };
+}
+
+// ---------- boot ----------
+(async () => {
+  route = parseRoute();
+  await refresh();
+  render();
+  schedule();
+})();
+</script>
+</body>
+</html>

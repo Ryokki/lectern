@@ -6,6 +6,7 @@ import shutil
 from pathlib import Path
 
 from .. import media
+from ..workspace import GENERIC_STEMS
 from ..pipeline import Ctx
 
 
@@ -40,7 +41,7 @@ def run(ctx: Ctx) -> None:
                 video.hardlink_to(path)
             except OSError:
                 shutil.copy2(path, video)
-        generic = path.stem.lower() in {"video", "audio", "movie", "output", "input", "lecture"}
+        generic = path.stem.lower() in GENERIC_STEMS
         m.title = m.title or (path.parent.name if generic else path.stem)
         m.url = ""
         sidecar = next((p for p in (path.with_suffix(".en.vtt"), path.with_suffix(".vtt")) if p.exists()), None)

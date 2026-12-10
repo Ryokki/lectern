@@ -4,7 +4,7 @@
 
 Lectern takes an English lecture video (CMU 15-445, CSAPP, Stanford CS143, ByteByteGo, …) and produces an accurate,
 traceable bilingual (English ⇄ Simplified Chinese) transcript that you study with, not just a video with subtitles
-burned in. It runs locally on your Mac; only translation calls an LLM API (DeepSeek by default; about ¥0.3 for a
+burned in. It runs locally on your Mac; only translation calls an LLM API (DeepSeek by default; about ¥1–2 for a
 30-minute lecture).
 
 ## Why another tool?
@@ -85,6 +85,29 @@ The first run downloads the speech model (a few GB, cached by Hugging Face).
 
 ## Usage
 
+### Workbench
+
+```bash
+lectern            # or: lectern serve --port 8765 --no-browser
+```
+
+Opens a local web app (localhost only) with:
+
+- **Library**: courses and lessons, their processing state, and how many sentences still need a look.
+- **Add video**: paste a link or drop a file. Lessons are processed one at a time in the background, with live
+  stage progress and a log. A failed or stopped lesson resumes from where it left off.
+- **Study page**: the lesson page described above, served with the original video.
+- **Review**: the sentences the pipeline flagged (corrected recognition, rewritten translation, term mismatch,
+  subtitles too fast). Play each one, mark it fine, or write your own translation. Your translations are kept in
+  the Learner record, so re-running a lesson never overwrites them, and exports use them.
+- **Glossary**: edit translations, confirm terms, keep a term in English, then re-run the course's lessons from
+  the correct stage in one click.
+- **Subtitle Styles**: font, size, colour, outline and position of the bilingual subtitles, with a live preview on
+  a frame of your own lecture. Save several, import an existing Aegisub `.ass` template as a style, and pick one
+  per course. The burned-in video, the `.ass` file and the study page all use it.
+
+### Command line
+
 ```bash
 # A YouTube lecture, as part of a course (lessons in a course share a glossary)
 lectern run "https://www.youtube.com/watch?v=..." --course cs143 --name l11-runtime
@@ -121,8 +144,10 @@ cookies_from_browser = ""                  # e.g. "chrome", for sites that need 
 [llm]
 base_url = "https://api.deepseek.com"      # any OpenAI-compatible endpoint
 api_key_env = "DEEPSEEK_API_KEY"
-model = "deepseek-chat"
-review_model = ""                          # optionally a stronger model for the review pass
+model = "deepseek-flash"                  # draft translation, terms, correction, chapters
+review_model = "deepseek-v4-pro"           # review pass; "" to review with `model`
+thinking = "off"                           # off | low | high | max; "" for non-DeepSeek APIs
+review_thinking = "low"                    # for `review_model`
 concurrency = 4
 
 [asr]
@@ -133,7 +158,8 @@ prefer_human_captions = true
 burn = true
 speed = 1.0
 video_bitrate = "auto"
-style = ""                                 # path to a custom .ass style (must define Target and Source styles)
+subtitle_style = "default"                 # Subtitle Style id; create/import styles in the workbench (字幕样式)
+style = ""                                 # advanced: raw .ass style file (must define Target and Source), overrides subtitle_style
 ```
 
 Environment overrides: `LECTERN_WORKSPACE`, `LECTERN_LLM_BASE_URL`, `LECTERN_LLM_MODEL`, `LECTERN_LLM_API_KEY`,
@@ -148,7 +174,7 @@ Environment overrides: `LECTERN_WORKSPACE`, `LECTERN_LLM_BASE_URL`, `LECTERN_LLM
   <course>/<lesson>/            # standalone lessons go under _standalone/
     media/                      # video, audio, captions
     content.json                # transcript, translation, chapters (regenerable)
-    learner.json                # your own data (never regenerated)
+    learner.json                # your own data: translations you edited, sentences you checked (never regenerated)
     state.json, cache/          # stage progress, LLM cache
     exports/
 ```

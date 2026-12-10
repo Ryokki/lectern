@@ -14,11 +14,27 @@ from rich.console import Console
 from . import config as config_mod
 from .pipeline import STAGE_NAMES, Ctx, Paused
 from .pipeline import run as run_pipeline
-from .workspace import Lesson, slugify
+from .workspace import resolve_target, Lesson, slugify
 
-app = typer.Typer(add_completion=False, no_args_is_help=True,
-                  help="Turn foreign-language technical lecture videos into accurate bilingual study material.")
+app = typer.Typer(add_completion=False,
+                  help="Turn foreign-language technical lecture videos into accurate bilingual study material. "
+                       "Run `lectern` with no command to open the workbench.")
 console = Console()
+
+
+@app.callback(invoke_without_command=True)
+def main(ctx: typer.Context):
+    """Without a command: open the workbench in the browser."""
+    if ctx.invoked_subcommand is None:
+        serve(port=8765, no_browser=False)
+
+
+@app.command()
+def serve(port: int = typer.Option(8765, "--port", "-p", help="Port to listen on (localhost only)"),
+          no_browser: bool = typer.Option(False, "--no-browser", help="Don't open the browser")):
+    """Open the workbench: course library, add videos, study, review flagged sentences, edit glossaries."""
+    from .server.app import serve as run_server
+    run_server(config_mod.load_config(), port=port, open_browser=not no_browser)
 
 FLAG_LABELS = {
     "corrected": "recognition corrected",
@@ -39,24 +55,10 @@ def _summary(lesson: Lesson) -> None:
 
 
 def _resolve(target: str, cfg, course: Optional[str], name: Optional[str]) -> tuple[Lesson, str]:
-    p = Path(target).expanduser()
-    if p.is_dir() and (p / "content.json").exists():
-        return Lesson.open(p, cfg.workspace), ""
-    if not (target.startswith("http://") or target.startswith("https://")) and not p.exists():
-        raise typer.BadParameter(f"{target} is neither a URL, a video file, nor a Lesson directory")
-    if not name:
-        if p.exists():
-            name = p.stem
-        else:
-            from .media import is_url
-            name = _name_from_url(target) if is_url(target) else "lesson"
-    return Lesson.create(cfg.workspace, course, name), target
-
-
-def _name_from_url(url: str) -> str:
-    import re
-    m = re.search(r"(?:v=|youtu\.be/|video/)([\w-]{6,})", url)
-    return m.group(1) if m else slugify(url.split("/")[-1] or "lesson")
+    try:
+        return resolve_target(target, cfg.workspace, course, name)
+    except ValueError as e:
+        raise typer.BadParameter(str(e))
 
 
 @app.command()
@@ -152,6 +154,10 @@ def doctor():
     if shutil.which("ffmpeg"):
         filters = subprocess.run(["ffmpeg", "-hide_banner", "-filters"], capture_output=True, text=True).stdout
         line(" ass " in filters, "ffmpeg has libass (for burned-in subtitles)", "brew reinstall ffmpeg")
+    from .media import js_runtimes
+    rts = js_runtimes()
+    line(bool(rts), "JavaScript runtime for YouTube downloads" + (f" ({', '.join(k + (':' + v['path'] if v.get('path') else '') for k, v in rts.items())})" if rts else ""),
+         "brew install deno")
     line(bool(cfg.llm.api_key), f"LLM API key (${cfg.llm.api_key_env}) for {cfg.llm.base_url}",
          f"export {cfg.llm.api_key_env}=...")
     try:

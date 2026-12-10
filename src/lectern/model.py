@@ -12,6 +12,7 @@ FLAG_REWRITTEN = "rewritten"             # review pass changed the Translation
 FLAG_TOO_FAST = "too_fast"               # reading speed above limit
 FLAG_TOO_LONG = "too_long"               # a Segment line exceeds layout limits
 FLAG_TERM_MISMATCH = "term_mismatch"     # confirmed Term not rendered as agreed
+FLAG_EDITED = "edited"            # the learner replaced the translation (Learner record)
 FLAG_UNTRANSLATED = "untranslated"       # translation failed after retries
 
 
@@ -146,16 +147,31 @@ class Content:
 
 @dataclass
 class LearnerRecord:
-    """What the learner produces. Never touched by re-running a Stage. v1 keeps it as a stub."""
+    """What the learner produces. Never touched by re-running a Stage.
+
+    `edits` maps a Sentence id to the learner's own translation: {"source": <source text it was made for>,
+    "target": ..., "at": ...}. An edit whose source no longer matches the Sentence is stale and not applied.
+    `reviewed` maps a Sentence id to the source text the learner accepted as-is."""
     notes: list[dict] = field(default_factory=list)
     bookmarks: list[dict] = field(default_factory=list)
+    edits: dict[str, dict] = field(default_factory=dict)
+    reviewed: dict[str, str] = field(default_factory=dict)
 
     def to_dict(self) -> dict:
-        return {"version": 1, "notes": self.notes, "bookmarks": self.bookmarks}
+        return {"version": 1, "notes": self.notes, "bookmarks": self.bookmarks, "edits": self.edits,
+                "reviewed": self.reviewed}
 
     @classmethod
     def from_dict(cls, data: dict) -> "LearnerRecord":
-        return cls(notes=data.get("notes", []), bookmarks=data.get("bookmarks", []))
+        return cls(notes=data.get("notes", []), bookmarks=data.get("bookmarks", []),
+                   edits=data.get("edits", {}), reviewed=data.get("reviewed", {}))
+
+    def edit_for(self, s: "Sentence") -> str | None:
+        e = self.edits.get(str(s.id))
+        return e["target"] if e and e.get("source") == s.source else None
+
+    def is_reviewed(self, s: "Sentence") -> bool:
+        return self.reviewed.get(str(s.id)) == s.source or self.edit_for(s) is not None
 
 
 CANDIDATE = "candidate"

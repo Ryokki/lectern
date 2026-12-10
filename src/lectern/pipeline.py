@@ -22,6 +22,8 @@ class Ctx:
     burn: bool | None = None         # override cfg.export.burn
     speed: float | None = None       # override cfg.export.speed
     only_exports: set[str] = field(default_factory=set)
+    on_stage: Callable[[str], None] | None = None       # called when a Stage starts (workbench progress)
+    should_stop: Callable[[], bool] | None = None       # checked between Stages
     _llm: LLM | None = None
 
     @property
@@ -61,6 +63,10 @@ class Paused(Exception):
     """Raised when the run stops for human review."""
 
 
+class Stopped(Exception):
+    """Raised when a run is stopped between Stages at the user's request."""
+
+
 def run(ctx: Ctx, from_stage: str | None = None, until: str | None = None) -> None:
     lesson = ctx.lesson
     names = STAGE_NAMES
@@ -72,6 +78,10 @@ def run(ctx: Ctx, from_stage: str | None = None, until: str | None = None) -> No
         if lesson.stage_done(name) and not forced:
             ctx.log(f"[dim]✓ {name} (done)[/]")
         else:
+            if ctx.should_stop and ctx.should_stop():
+                raise Stopped(f"stopped before {name}")
+            if ctx.on_stage:
+                ctx.on_stage(name)
             ctx.log(f"[bold cyan]▶ {name}[/]")
             lesson.mark_stage(name, False)
             lesson.save()

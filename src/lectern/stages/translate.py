@@ -85,6 +85,7 @@ def run(ctx: Ctx) -> None:
             if not isinstance(obj.get("revisions"), list):
                 raise ValueError('missing "revisions" list')
         return ctx.llm.chat_json(system, _with_context(sents, batch, body), model=review_model,
+                                 thinking=ctx.cfg.llm.review_thinking if review_model else None,
                                  validate=validate, temperature=0.2)["revisions"]
 
     by_id = {s.id: s for s in sents}
