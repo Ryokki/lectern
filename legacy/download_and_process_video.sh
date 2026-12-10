@@ -29,7 +29,7 @@ echo "$YOUTUBE_URL" > info.md
 
 # Download YouTube video with subtitles and metadata
 yt-dlp --format 'bv+ba' --write-auto-subs --sub-langs zh,en --write-link --write-thumbnail \
-       --embed-metadata --merge-output-format mp4 --output 'video.mp4' "$YOUTUBE_URL"
+       --embed-metadata --merge-output-format mp4 --output 'video.mp4' "$YOUTUBE_URL" || echo "Warning: yt-dlp returned an error, but continuing..."
 
 # Generate English subtitle
 ffmpeg -i video.mp4 -ar 16000 -ac 1 -c:a pcm_s16le video.wav
@@ -41,7 +41,7 @@ python "$SCRIPT_DIR/merge_short_srt_segments.py" --input video.en.srt --length 2
 python "$SCRIPT_DIR/translate.py" --input video.en.srt --output video.zh.srt --api "$API"
 
 # Split Chinese srt
-python "$SCRIPT_DIR/split_srt.py" video.zh.srt
+# python "$SCRIPT_DIR/split_srt.py" video.zh.srt
 
 # Convert Chinese SRT to ASS format with dialogue style
 python "$SCRIPT_DIR/srt_to_ass_dialogue.py" video.zh.srt -o video.zh.ass -s "Chinese" -d
@@ -53,6 +53,21 @@ python "$SCRIPT_DIR/srt_to_ass_dialogue.py" video.en.srt -o video.en.ass -s "Eng
 python "$SCRIPT_DIR/merge_ass.py" "$SCRIPT_DIR/csapp_template.ass" video.en.ass video.zh.ass video.ass
 
 # 7. Create new video 🎉
-ffmpeg -i './video.mp4' -vf ass='./video.ass' ./video_with_subtitle.mp4
+ffmpeg -i './video.mp4' \
+  -vf "ass='./video.ass',setpts=PTS/0.85" \
+  -af "atempo=0.85" \
+  -c:v h264_videotoolbox \
+  -b:v 6000k \
+  -ar 48000 \
+  ./video_0.85x_subtitle.mp4
+
+#   ffmpeg -i './video.mp4' \    
+#   -vf ass='./video.ass' \
+#   -c:v h264_videotoolbox \
+#   -b:v 6000k \
+#   -c:a copy \
+#   ./video_with_subtitle.mp4
+
+# ffmpeg -i './video.mp4' -vf ass='./video.ass' ./video_with_subtitle.mp4
 
 echo "Video download and subtitle processing completed successfully in directory: $DIR_NAME"

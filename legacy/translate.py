@@ -61,7 +61,7 @@ class SrtTranslator:
     def __init__(self, client: LLMClient, model: str = "gpt-3.5-turbo"):
         self.client = client
         self.model = model
-        self.batch_size = 20
+        self.batch_size = 10
 
     def parse_srt(self, file_path: str) -> List[Dict]:
         """Parse SRT file into a list of subtitle segments"""
@@ -157,11 +157,12 @@ Now let's walk through the life of a typical DNS query.
             # Assign translations to the original batch
             for i, item in enumerate(batch):
                 segment_num = i + 1
-                if segment_num in translations_dict:
-                    item['translated_text'] = translations_dict[segment_num]
+                translated_text = translations_dict.get(segment_num)
+                if translated_text and translated_text.strip():
+                    item['translated_text'] = translated_text.strip()
                 else:
-                    item['translated_text'] = item['text']  # Fallback to original if translation missing
-
+                    print(f"警告: SEG{segment_num} 翻译为空，已回退至原文。")
+                    item['translated_text'] = item['text'] 
             return batch
 
         except Exception as e:

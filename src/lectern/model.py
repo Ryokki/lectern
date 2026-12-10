@@ -1,0 +1,205 @@
+"""Domain model. Terms follow CONTEXT.md (Lesson, Sentence, Segment, Chapter, Glossary, Term...)."""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field, fields
+from typing import Any
+
+# Review flags put on a Sentence so a human knows where to look.
+FLAG_LOW_CONFIDENCE = "low_confidence"   # recogniser was unsure about some words
+FLAG_CORRECTED = "corrected"             # correct Stage changed the Source text
+FLAG_REWRITTEN = "rewritten"             # review pass changed the Translation
+FLAG_TOO_FAST = "too_fast"               # reading speed above limit
+FLAG_TOO_LONG = "too_long"               # a Segment line exceeds layout limits
+FLAG_TERM_MISMATCH = "term_mismatch"     # confirmed Term not rendered as agreed
+FLAG_UNTRANSLATED = "untranslated"       # translation failed after retries
+
+
+def _from_dict(cls, data: dict[str, Any]):
+    names = {f.name for f in fields(cls)}
+    return cls(**{k: v for k, v in data.items() if k in names})
+
+
+@dataclass
+class Word:
+    text: str
+    start: float
+    end: float
+    prob: float | None = None
+
+    def to_list(self) -> list:
+        return [self.text, round(self.start, 3), round(self.end, 3),
+                None if self.prob is None else round(self.prob, 3)]
+
+    @classmethod
+    def from_list(cls, row: list) -> "Word":
+        return cls(row[0], row[1], row[2], row[3] if len(row) > 3 else None)
+
+
+@dataclass
+class Segment:
+    """One screenful of bilingual subtitle; a contiguous piece of a Sentence."""
+    start: float
+    end: float
+    source: str
+    target: str
+
+
+@dataclass
+class Sentence:
+    id: int
+    start: float
+    end: float
+    source: str
+    words: list[Word] = field(default_factory=list)
+    target: str = ""
+    source_original: str | None = None      # Source text before the correct Stage, if changed
+    correction_note: str = ""
+    target_draft: str | None = None         # first-pass Translation, if review rewrote it
+    review_note: str = ""
+    segments: list[Segment] = field(default_factory=list)
+    flags: list[str] = field(default_factory=list)
+
+    @property
+    def duration(self) -> float:
+        return max(0.0, self.end - self.start)
+
+    def flag(self, name: str) -> None:
+        if name not in self.flags:
+            self.flags.append(name)
+
+    def unflag(self, name: str) -> None:
+        if name in self.flags:
+            self.flags.remove(name)
+
+    def to_dict(self) -> dict:
+        d = asdict(self)
+        d["words"] = [w.to_list() for w in self.words]
+        return d
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "Sentence":
+        s = _from_dict(cls, data)
+        s.words = [Word.from_list(w) for w in data.get("words", [])]
+        s.segments = [_from_dict(Segment, x) for x in data.get("segments", [])]
+        return s
+
+
+@dataclass
+class Chapter:
+    title: str
+    title_source: str
+    start: float
+    end: float
+    summary: str
+    first_sentence: int
+    last_sentence: int
+
+
+@dataclass
+class Media:
+    title: str = ""
+    description: str = ""
+    url: str = ""
+    channel: str = ""
+    duration: float = 0.0
+    width: int = 0
+    height: int = 0
+    video_file: str = ""                     # relative to the Lesson dir
+    audio_file: str = ""
+    captions_file: str = ""                  # human captions, if the platform had them
+    transcript_source: str = ""              # "captions" or "asr:<model>"
+
+
+@dataclass
+class Content:
+    """Everything the Stages derive from the media. Regenerable."""
+    source_language: str = "English"
+    target_language: str = "Simplified Chinese"
+    media: Media = field(default_factory=Media)
+    theme: str = ""                          # one-paragraph description of what the Lesson teaches
+    sentences: list[Sentence] = field(default_factory=list)
+    chapters: list[Chapter] = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return {
+            "version": 1,
+            "source_language": self.source_language,
+            "target_language": self.target_language,
+            "media": asdict(self.media),
+            "theme": self.theme,
+            "sentences": [s.to_dict() for s in self.sentences],
+            "chapters": [asdict(c) for c in self.chapters],
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "Content":
+        return cls(
+            source_language=data.get("source_language", "English"),
+            target_language=data.get("target_language", "Simplified Chinese"),
+            media=_from_dict(Media, data.get("media", {})),
+            theme=data.get("theme", ""),
+            sentences=[Sentence.from_dict(s) for s in data.get("sentences", [])],
+            chapters=[_from_dict(Chapter, c) for c in data.get("chapters", [])],
+        )
+
+
+@dataclass
+class LearnerRecord:
+    """What the learner produces. Never touched by re-running a Stage. v1 keeps it as a stub."""
+    notes: list[dict] = field(default_factory=list)
+    bookmarks: list[dict] = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return {"version": 1, "notes": self.notes, "bookmarks": self.bookmarks}
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "LearnerRecord":
+        return cls(notes=data.get("notes", []), bookmarks=data.get("bookmarks", []))
+
+
+CANDIDATE = "candidate"
+CONFIRMED = "confirmed"
+
+
+@dataclass
+class Term:
+    source: str
+    target: str
+    explanation: str = ""
+    keep_source: bool = False                # render the source form (e.g. "mmap") instead of a translation
+    status: str = CANDIDATE                  # candidate (Content) | confirmed (Learner record)
+    aliases: list[str] = field(default_factory=list)   # other spellings / likely mis-hearings
+    first_seen: str = ""                     # "<lesson>@<seconds>"
+    conflict: str = ""                       # set when Stages proposed different translations
+
+    @property
+    def key(self) -> str:
+        return self.source.strip().lower()
+
+    @property
+    def rendering(self) -> str:
+        return self.source if self.keep_source else self.target
+
+    def to_dict(self) -> dict:
+        d = {"source": self.source, "target": self.target}
+        if self.keep_source:
+            d["keep_source"] = True
+        if self.explanation:
+            d["explanation"] = self.explanation
+        d["status"] = self.status
+        if self.aliases:
+            d["aliases"] = self.aliases
+        if self.first_seen:
+            d["first_seen"] = self.first_seen
+        if self.conflict:
+            d["conflict"] = self.conflict
+        return d
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "Term":
+        t = _from_dict(cls, data)
+        t.source = str(t.source)
+        t.target = str(t.target or "")
+        t.aliases = [str(a) for a in (t.aliases or [])]
+        return t

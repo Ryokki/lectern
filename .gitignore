@@ -1,2 +1,25 @@
-output/
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+
+# OS / editors
+.DS_Store
 .idea/
+.vscode/
+
+# Local media & old outputs (never commit videos)
+/output/
+/qinghua-db/
+/video.*
+*.mp4
+*.mp4.part
+*.ytdl
+*.wav
+*.webm
+*.m4a
