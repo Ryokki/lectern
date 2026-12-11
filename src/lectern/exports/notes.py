@@ -7,7 +7,9 @@ import re
 from pathlib import Path
 
 from ..glossary import GlossaryView
-from ..model import (FLAG_CORRECTED, FLAG_LOW_CONFIDENCE, FLAG_TERM_MISMATCH, FLAG_UNTRANSLATED, Content)
+from ..explain import split_answer
+from ..model import (FLAG_CORRECTED, FLAG_LOW_CONFIDENCE, FLAG_TERM_MISMATCH, FLAG_UNTRANSLATED, STUCK_DONE,
+                     STUCK_OPEN, Content, Mark)
 from ..util import fmt_time
 
 ATTENTION = {
@@ -52,9 +54,38 @@ def annotate_first(text: str, terms, done: set) -> str:
     return text
 
 
+def mark_lines(content: Content, m: Mark, t: float, stale: bool = False) -> list[str]:
+    """A Mark as Obsidian callouts: the learner's note, and the 没懂 with its explanations (folded)."""
+    out = []
+    changed = f"（原句已变化，当时是：{m.source}）" if stale else ""
+    if m.note:
+        out += [f"> [!note] ✎ 笔记 {time_link(content, t)}{changed}", *[f"> {x}" for x in m.note.splitlines()], ""]
+        changed = ""
+    if m.stuck:
+        state = "已弄懂" if m.stuck == STUCK_DONE else "未解决"
+        out.append(f"> [!question]- ❓ 没懂 {time_link(content, t)}（{state}）{changed}")
+        for k, turn in enumerate(m.thread):
+            body, _ = split_answer(turn["a"])
+            if k:
+                out.append(">")
+            if turn.get("q"):
+                out.append(f"> **问：** {turn['q']}")
+            out += [f"> {x}" if x.strip() else ">" for x in body.splitlines()]
+        out.append("")
+    return out
+
+
 def write_notes(content: Content, view: GlossaryView, path: Path, course: str | None, lesson: str,
-                lesson_dir: Path | None = None) -> None:
+                lesson_dir: Path | None = None, marks: list[Mark] | None = None) -> None:
     m = content.media
+    placed: dict[int, list[tuple[Mark, bool]]] = {}       # Sentence id -> its marks
+    lost = []
+    for mk in marks or []:
+        i, stale = mk.place(content.sentences)
+        if i is None:
+            lost.append(mk)
+        else:
+            placed.setdefault(content.sentences[i].id, []).append((mk, stale))
     slides = [x for x in content.slides if x.image] if lesson_dir else []
     next_slide = 0
     terms = lesson_terms(content, view)
@@ -122,6 +153,9 @@ def write_notes(content: Content, view: GlossaryView, path: Path, course: str | 
             zh = annotate_first("".join(zh_parts), terms, done)
             en = " ".join(s.source for s in group)
             out += [f"{time_link(content, group[0].start)} {zh}", "", f"> {en}", ""]
+            for s in group:
+                for mk, stale in placed.get(s.id, []):
+                    out += mark_lines(content, mk, s.start, stale)
 
     if attention:
         out += ["## 需要留意的句子", "", "高亮（==…==）的句子经过自动修正或可能有问题，建议对照原视频确认：", ""]
@@ -131,5 +165,10 @@ def write_notes(content: Content, view: GlossaryView, path: Path, course: str | 
                 line += f"（原识别：{s.source_original}）"
             out.append(line)
         out.append("")
+
+    if lost:
+        out += ["## 找不到原句的标记", "", "重新处理后，这些标记对应的句子已经不在字幕稿里：", ""]
+        for mk in lost:
+            out += [f"*{mk.source}*", "", *mark_lines(content, mk, mk.start)]
 
     path.write_text(re.sub(r"\n{3,}", "\n\n", "\n".join(out)), encoding="utf-8")

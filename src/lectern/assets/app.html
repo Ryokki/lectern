@@ -638,12 +638,13 @@ function renderLibrary(courseId, soft) {
     s += `<div class="lessons">`;
     lessons.forEach((l, i) => {
       const flags = l.open_flags ? `<a class="chip warn" href="${lessonHref(l)}" title="机器不确定、需要你看一眼的句子">${l.open_flags} 处待复查</a>` : "";
+      const stuck = l.open_marks ? `<a class="chip" href="${studyHref(l)}" title="看视频时标了「没懂」、还没弄懂的地方">${l.open_marks} 处没懂</a>` : "";
       const meta = [!courseId && `<a href="#/course/${encodeURIComponent(l.course)}" style="text-decoration:none">${esc(courseName(l.course))}</a>`,
         l.duration && fmt(l.duration), l.sentences && `${l.sentences} 句`, l.channel && esc(l.channel)].filter(Boolean).join('<span class="sep">·</span>');
       const canStudy = l.exports?.length || l.stages?.translate;
       s += `<article class="card lesson">
         <div style="min-width:0"><a class="t" href="${lessonHref(l)}">${esc(l.title)}</a>
-          <div class="m">${statusChip(l)}${miniSteps(l)}${meta ? `<span>${meta}</span>` : ""}${flags}</div></div>
+          <div class="m">${statusChip(l)}${miniSteps(l)}${meta ? `<span>${meta}</span>` : ""}${flags}${stuck}</div></div>
         <div class="acts">
           ${canStudy ? `<a class="btn primary sm" href="${studyHref(l)}">${ic("book")}学习</a>` : ""}
           <a class="btn sm" href="${lessonHref(l)}">详情</a>

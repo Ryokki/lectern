@@ -31,10 +31,10 @@ def run(ctx: Ctx) -> None:
         subtitles.write_srt(c, out / "subtitles.en.srt", "source")
         written += ["subtitles.bilingual.srt", "subtitles.zh.srt", "subtitles.en.srt"]
     if "md" in want:
-        notes.write_notes(c, view, out / "notes.md", lesson.course, lesson.name, lesson.dir)
+        notes.write_notes(c, view, out / "notes.md", lesson.course, lesson.name, lesson.dir, lesson.learner.marks)
         written.append("notes.md")
     if "html" in want:
-        html.write_html(c, view, out / "lesson.html", lesson.dir, lesson.course, style)
+        html.write_html(c, view, out / "lesson.html", lesson.dir, lesson.course, style, lesson.learner.marks)
         written.append("lesson.html")
     if "video" in want:
         speed = ctx.speed if ctx.speed is not None else ctx.cfg.export.speed

@@ -50,17 +50,33 @@ class LLM:
             return None
         return self.cache_dir / "llm" / f"{key}.json"
 
+    def _thinking_args(self, thinking: str) -> dict:
+        if thinking == "off":
+            return {"extra_body": {"thinking": {"type": "disabled"}}}
+        if thinking:
+            return {"extra_body": {"thinking": {"type": "enabled"}}, "reasoning_effort": thinking}
+        return {}
+
+    def stream_text(self, messages: list[dict], *, model: str | None = None, thinking: str | None = "off",
+                    temperature: float = 0.3):
+        """Yield the reply as it is generated (not cached: used for the learner's own questions)."""
+        try:
+            stream = self.client.chat.completions.create(
+                model=model or self.cfg.model, messages=messages, temperature=temperature, stream=True,
+                **self._thinking_args(self.cfg.thinking if thinking is None else thinking))
+            self.calls += 1
+            for ev in stream:
+                if ev.choices and ev.choices[0].delta.content:
+                    yield ev.choices[0].delta.content
+        except Exception as e:
+            raise LLMError(f"LLM call failed: {e}") from e
+
     def chat_json(self, system: str, user: str, *, model: str | None = None, thinking: str | None = None,
                   temperature: float = 0.3, validate=None, attempts: int = 3):
         """Ask for a JSON object. `validate(obj)` may raise ValueError to trigger a retry."""
         model = model or self.cfg.model
         thinking = self.cfg.thinking if thinking is None else thinking
-        extra: dict = {}
-        if thinking == "off":
-            extra["extra_body"] = {"thinking": {"type": "disabled"}}
-        elif thinking:
-            extra["extra_body"] = {"thinking": {"type": "enabled"}}
-            extra["reasoning_effort"] = thinking
+        extra = self._thinking_args(thinking)
         key = hashlib.sha256(json.dumps([model, thinking, system, user, temperature]).encode()).hexdigest()[:32]
         cache = self._cache_path(key)
         if cache and cache.exists():

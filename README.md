@@ -33,9 +33,9 @@ For each lecture (a *Lesson*), in `~/Lectern/<course>/<lesson>/exports/`:
 
 | File | What it is |
 |---|---|
-| `lesson.html` | The study page. A single file with video player, bilingual subtitles overlay, a clickable bilingual transcript (click a sentence to jump; replay or loop a sentence), chapters with summaries, the lecture's slides (inline in the transcript, as a grid, and full-size), the lesson's glossary, search, keyboard shortcuts, light and dark themes. |
+| `lesson.html` | The study page. A single file with video player, bilingual subtitles overlay, a clickable bilingual transcript (click a sentence to jump; replay or loop a sentence), chapters with summaries, the lecture's slides (inline in the transcript, as a grid, and full-size), the lesson's glossary, search, keyboard shortcuts, light and dark themes. Your notes and 没懂 marks are shown, read-only. |
 | `video.subtitled.mp4` | The video with bilingual subtitles burned in (Chinese above, English below), for watching anywhere. |
-| `notes.md` | Obsidian-friendly notes: chapters with timestamp links, a term table, the bilingual transcript in paragraphs with the slides in place, and a list of sentences worth a second look. |
+| `notes.md` | Obsidian-friendly notes: chapters with timestamp links, a term table, the bilingual transcript in paragraphs with the slides in place and your notes and 没懂 explanations as callouts, and a list of sentences worth a second look. |
 | `subtitles.ass`, `subtitles.{bilingual,zh,en}.srt` | Subtitle files for your own player or editor. |
 
 Anything the machine was unsure about is **flagged, not hidden**: recognition fixes (with the original text), review
@@ -102,7 +102,14 @@ Opens a local web app (localhost only) with:
 - **Library**: courses and lessons, their processing state, and how many sentences still need a look.
 - **Add video**: paste a link or drop a file. Lessons are processed one at a time in the background, with live
   stage progress and a log. A failed or stopped lesson resumes from where it left off.
-- **Study page**: the lesson page described above, served with the original video.
+- **Study page**: the lesson page described above, served with the original video. While watching:
+  - **❓ 没懂** (`Q`, or the button on a transcript row): the video pauses and a card over it explains where you are
+    most likely stuck, working it out from the few minutes around that moment. The explanation quotes the lecture
+    with clickable timestamps, uses the slides and glossary, says when the lecturer is about to cover it anyway, and
+    suggests follow-up questions; ask your own too. Press 懂了 (optionally say it back in one line, kept as a note),
+    or skip it for later: the **标记** tab lists what is still unresolved, and the end of the video reminds you.
+    Needs an LLM key; one explanation costs about ¥0.01–0.02 with DeepSeek.
+  - **✎ 笔记** (`N`): a note on the current sentence, shown under it in the transcript.
 - **Review**: the sentences the pipeline flagged (corrected recognition, rewritten translation, term mismatch,
   subtitles too fast). Play each one, mark it fine, or write your own translation. Your translations are kept in
   the Learner record, so re-running a lesson never overwrites them, and exports use them.
@@ -180,7 +187,7 @@ Environment overrides: `LECTERN_WORKSPACE`, `LECTERN_LLM_BASE_URL`, `LECTERN_LLM
   <course>/<lesson>/            # standalone lessons go under _standalone/
     media/                      # video, audio, captions
     content.json                # transcript, translation, chapters (regenerable)
-    learner.json                # your own data: translations you edited, sentences you checked (never regenerated)
+    learner.json                # your own data: notes and 没懂 marks, translations you edited, sentences you checked (never regenerated)
     state.json, cache/          # stage progress, LLM cache
     exports/
 ```
@@ -193,6 +200,7 @@ regenerated from them.
 - [`CONTEXT.md`](CONTEXT.md): the domain vocabulary (Course, Lesson, Sentence, Segment, Glossary, Term, …)
 - [`docs/adr/`](docs/adr/): design decisions and the alternatives considered
 - [`docs/plan-v1.md`](docs/plan-v1.md): the v1 plan
+- [`docs/plan-marks.md`](docs/plan-marks.md): 没懂 / 笔记 while watching
 
 ## Development
 

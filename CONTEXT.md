@@ -57,8 +57,12 @@ Everything the **Stages** derive from the media (transcript, translations, chapt
 _Avoid_: data, results
 
 **Learner record**:
-What the learner themselves produces or decides (confirmed terms, their own translations of Sentences, Sentences they have checked, notes, bookmarks, answers). A learner's translation replaces the machine Translation everywhere it is shown, and lapses if the Sentence's Source text later changes. Anchored to Content by time or Sentence, and never touched by re-running a Stage.
+What the learner themselves produces or decides (confirmed terms, their own translations of Sentences, Sentences they have checked, **Marks**, answers). A learner's translation replaces the machine Translation everywhere it is shown, and lapses if the Sentence's Source text later changes. Anchored to Content by time or Sentence, and never touched by re-running a Stage.
 _Avoid_: user data, progress
+
+**Mark** (标记):
+The learner's own mark on one **Sentence** while studying: *没懂* (stuck there; open until they say they understand it) and/or a *note*. A 没懂 Mark keeps the explanations the learner asked for. Anchored by the Sentence's time and Source text as they were when marked: if a Stage re-run changes the transcript, it moves to the Sentence covering the same time and shows the original text.
+_Avoid_: bookmark, star, highlight (the page has no "important" mark: a note says why it matters)
 
 **Dub script** (future):
 The target-language text to be spoken for a **Sentence** when dubbing. May be shortened or reworded to fit timing; never written back to the **Translation**.

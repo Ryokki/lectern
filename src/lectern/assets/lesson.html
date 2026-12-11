@@ -8,7 +8,7 @@
 :root {
   --bg: #f7f6f3; --panel: #ffffff; --text: #1d1d1f; --muted: #6e6e73; --faint: #a1a1a6;
   --line: #e6e4df; --line-strong: #d6d3cc; --accent: #c2410c; --accent-soft: #fff1e8; --active: #fff7d6; --mark: #fde68a;
-  --warn: #b45309; --chip: #f0eee9; --overlay-zh: #ffe14d; --overlay-en: #ffffff; --shadow: 0 8px 28px rgba(0,0,0,.14);
+  --warn: #b45309; --stuck: #f59e0b; --ok: #16a34a; --chip: #f0eee9; --overlay-zh: #ffe14d; --overlay-en: #ffffff; --shadow: 0 8px 28px rgba(0,0,0,.14);
   --radius: 10px; --pad: 22px; --tfs: 15.5px; --side-w: 440px;
   --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Hiragino Sans GB", sans-serif;
 }
@@ -16,13 +16,13 @@
   :root:not([data-theme="light"]) {
     --bg: #141414; --panel: #1c1c1e; --text: #ececec; --muted: #9a9aa0; --faint: #66666b;
     --line: #2c2c2e; --line-strong: #3a3a3d; --accent: #fb923c; --accent-soft: #3a2414; --active: #2e2a17; --mark: #5c4a12;
-    --warn: #fbbf24; --chip: #2a2a2c; --shadow: 0 8px 28px rgba(0,0,0,.5);
+    --warn: #fbbf24; --stuck: #f59e0b; --ok: #22c55e; --chip: #2a2a2c; --shadow: 0 8px 28px rgba(0,0,0,.5);
   }
 }
 :root[data-theme="dark"] {
   --bg: #141414; --panel: #1c1c1e; --text: #ececec; --muted: #9a9aa0; --faint: #66666b;
   --line: #2c2c2e; --line-strong: #3a3a3d; --accent: #fb923c; --accent-soft: #3a2414; --active: #2e2a17; --mark: #5c4a12;
-  --warn: #fbbf24; --chip: #2a2a2c; --shadow: 0 8px 28px rgba(0,0,0,.5);
+  --warn: #fbbf24; --stuck: #f59e0b; --ok: #22c55e; --chip: #2a2a2c; --shadow: 0 8px 28px rgba(0,0,0,.5);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -185,6 +185,64 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; }
 .lb .bar .btn { background: #2a2a2c; border-color: #444; color: #eee; }
 .lb .bar .info { min-width: 110px; text-align: center; font-variant-numeric: tabular-nums; }
 
+/* ---------- marks: 没懂 / 笔记 ---------- */
+.s { position: relative; }
+.s .mb { margin-top: 3px; font-size: 13px; line-height: 1; cursor: pointer; }
+.s.m-open { box-shadow: inset 3px 0 0 var(--stuck); }
+.s.m-done { box-shadow: inset 3px 0 0 var(--ok); }
+.mnote { margin-top: 4px; padding: 4px 8px; border-left: 3px solid var(--accent); background: var(--chip); border-radius: 0 6px 6px 0;
+  font-size: calc(var(--tfs) - 2px); white-space: pre-wrap; color: var(--text); }
+.macts { position: absolute; right: 8px; top: 4px; display: none; gap: 2px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 8px; padding: 2px; box-shadow: var(--shadow); }
+.s:hover .macts, .s:focus-within .macts { display: flex; }
+.macts button { border: 0; background: none; cursor: pointer; padding: 2px 6px; border-radius: 6px; font-size: 12.5px; }
+.macts button:hover { background: var(--chip); }
+.mcard { position: absolute; top: 12px; right: 12px; width: min(440px, 46%); z-index: 6; display: flex; flex-direction: column;
+  background: var(--panel); color: var(--text); border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.45); font-size: 14.5px; overflow: hidden; }
+.mcard.note { bottom: auto; }
+.mcard .head { padding: 12px 14px 10px; border-bottom: 1px solid var(--line); }
+.mcard .head .top { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13.5px; }
+.mcard .head .x { margin-left: auto; border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 16px; }
+.mcard .head .ctx { color: var(--muted); font-size: 12.5px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mcard .body { flex: 1; overflow: auto; padding: 12px 14px; }
+.mcard .q { font-size: 12.5px; color: var(--muted); margin: 14px 0 4px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.mcard .q.first { border: 0; margin-top: 0; padding-top: 0; }
+.mcard .a p { margin: 0 0 8px; line-height: 1.65; } .mcard .a p:last-child { margin-bottom: 0; }
+.mcard .a .extra { border-left: 3px solid var(--faint); padding-left: 8px; color: var(--muted); }
+.mcard .a ul { margin: 0 0 8px; padding-left: 18px; }
+.mcard .wait, .mcard .err { color: var(--muted); font-size: 13px; }
+.mcard .err { color: var(--warn); }
+.mts { color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; font-variant-numeric: tabular-nums; }
+.typing::after { content: "▍"; animation: blink 1s steps(2) infinite; color: var(--accent); }
+@keyframes blink { 50% { opacity: 0; } }
+.chips { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 12px; }
+.chips button { text-align: left; border: 1px solid var(--line-strong); background: var(--bg); border-radius: 999px; padding: 5px 12px;
+  cursor: pointer; font-size: 13px; color: var(--text); }
+.chips button:hover { border-color: var(--accent); color: var(--accent); }
+.chips button.pri { background: var(--accent); border-color: var(--accent); color: #fff; }
+.mcard .ask { padding: 10px 14px 0; }
+.mcard textarea { width: 100%; border: 1px solid var(--line-strong); border-radius: 10px; padding: 8px 10px; background: var(--bg);
+  resize: none; font: inherit; font-size: 13.5px; color: var(--text); }
+.mcard .foot { display: flex; gap: 8px; align-items: center; padding: 10px 14px 12px; flex-wrap: wrap; }
+.mcard .foot .grow { flex: 1; }
+.btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; }
+.hint { font-size: 12px; color: var(--faint); font-weight: 400; }
+.toast { position: absolute; left: 12px; top: 12px; z-index: 7; background: rgba(20,20,20,.88); color: #fff; border-radius: 10px;
+  padding: 8px 12px; font-size: 13.5px; box-shadow: var(--shadow); }
+.endnote { position: absolute; inset: 0; z-index: 8; background: rgba(0,0,0,.72); color: #fff; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 14px; font-size: 18px; }
+.endnote .row { display: flex; gap: 8px; }
+.mfilter { margin: 10px 14px; }
+.mitem { padding: 10px 18px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.mitem:hover { background: var(--chip); }
+.mitem .meta2 { font-size: 12.5px; color: var(--muted); }
+.mitem .meta2 .t { color: var(--accent); font-variant-numeric: tabular-nums; margin-right: 6px; }
+.mitem .zh { margin-top: 2px; } .mitem .why { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+.sidehead .tab { white-space: nowrap; }
+body:not(.can-mark) .edit-only { display: none; }
+.mcard { bottom: 52px; }
+@media (max-width: 900px) { .mcard { left: 8px; right: 8px; top: 8px; bottom: 8px; width: auto; } }
+
 /* ---------- narrow screens: stacked, video stays on top ---------- */
 @media (max-width: 900px) {
   :root { --pad: 14px; }
@@ -225,6 +283,8 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; }
         <option value="0.75">0.75×</option><option value="0.85">0.85×</option><option value="1" selected>1×</option>
         <option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option>
       </select>
+      <button class="btn" id="stuckBtn" title="没懂：暂停并讲解（Q）" hidden>❓ 没懂</button>
+      <button class="btn" id="noteBtn" title="写笔记（N）" hidden>✎ 笔记</button>
       <select class="btn" id="styleSel" title="字幕样式（只改这节课）" aria-label="字幕样式" hidden></select>
       <span class="grow"></span>
       <button class="btn icon" id="fsBtn" title="全屏，保留字幕（F）" aria-label="全屏"><svg class="i" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
@@ -245,7 +305,7 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; }
         <div class="pop-panel" role="dialog" aria-label="快捷键"><h3>快捷键</h3><div class="keys">
           <kbd>空格</kbd><span>播放 / 暂停</span><kbd>← →</kbd><span>上一句 / 下一句</span><kbd>R</kbd><span>重听这句</span>
           <kbd>L</kbd><span>循环这句</span><kbd>W</kbd><span>英文逐词跟随（开 / 关）</span><kbd>S</kbd><span>切换视频字幕：双语 → 中 → 英 → 关</span><kbd>F</kbd><span>全屏</span>
-          <kbd>T</kbd><span>收起 / 展开右侧字幕稿</span><kbd>[ ]</kbd><span>减速 / 加速</span><kbd>/</kbd><span>搜索字幕稿</span></div></div>
+          <kbd>T</kbd><span>收起 / 展开右侧字幕稿</span><kbd>[ ]</kbd><span>减速 / 加速</span><kbd>/</kbd><span>搜索字幕稿</span><kbd class="edit-only">Q</kbd><span class="edit-only">没懂：暂停并讲解</span><kbd class="edit-only">N</kbd><span class="edit-only">写笔记</span></div></div>
       </div>
       <button class="btn icon side-toggle" id="sideBtn" title="收起 / 展开字幕稿（T）" aria-label="收起或展开字幕稿"><svg class="i" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg></button>
     </div>
@@ -261,6 +321,7 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; }
       <button class="tab on" data-tab="transcript">字幕稿</button>
       <button class="tab" data-tab="slides" id="slidesTab" hidden>课件</button>
       <button class="tab" data-tab="terms">术语</button>
+      <button class="tab" data-tab="marks" id="marksTab">标记</button>
       <span class="grow"></span>
       <button class="btn icon" id="fontDown" title="字号小一点" aria-label="字幕稿字号小一点">A−</button>
       <button class="btn icon" id="fontUp" title="字号大一点" aria-label="字幕稿字号大一点">A+</button>
@@ -274,6 +335,8 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; }
       <div class="scroll" id="transcript"></div>
       <div class="scroll sgrid" id="slides" hidden></div>
       <div class="scroll terms" id="terms" hidden></div>
+      <div class="scroll" id="marks" hidden><div class="seg mfilter" id="markFilter" role="group" aria-label="筛选标记">
+        <button data-v="all" class="on">全部</button><button data-v="open">❓ 未解决</button><button data-v="note">✎ 笔记</button></div><div id="markList"></div></div>
       <button class="btn follow" id="followBtn" hidden>↓ 回到当前位置</button>
     </div>
   </aside>
@@ -369,7 +432,7 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; }
   tr.innerHTML = html || `<div class="empty">没有字幕</div>`;
   const rows = [...tr.querySelectorAll(".s")];
   tr.addEventListener("click", (e) => {
-    if (slideClick(e)) return;
+    if (slideClick(e) || markClick(e)) return;
     const el = e.target.closest(".s"); if (el) { seek(S[+el.dataset.i].start); video.play().catch(() => {}); } });
 
   // ---------- slides ----------
@@ -414,7 +477,7 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; }
   // ---------- tabs & modes ----------
   const switchTab = (name) => {
     document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
-    tr.hidden = name !== "transcript"; termsEl.hidden = name !== "terms"; slidesEl.hidden = name !== "slides";
+    tr.hidden = name !== "transcript"; termsEl.hidden = name !== "terms"; slidesEl.hidden = name !== "slides"; $("marks").hidden = name !== "marks";
     if (name === "slides") slidesEl.querySelector(".scard.cur")?.scrollIntoView({ block: "center" }); $("tools").style.display = name === "transcript" ? "" : "none";
   };
   document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
@@ -631,6 +694,256 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; }
 
   $("replay").addEventListener("click", () => { if (cur >= 0) { seek(S[cur].start); video.play().catch(() => {}); } });
   $("loop").addEventListener("click", () => { loop = !loop; $("loop").classList.toggle("on", loop); $("loop").setAttribute("aria-pressed", loop); });
+  // ---------- marks: 没懂 (the AI explains where you are stuck) and 笔记 ----------
+  // The page keeps them in memory; with D.api (workbench) every change is saved at once.
+  const canMark = !!D.api, player = $("player");
+  const MK = D.marks || [];
+  if (canMark) { document.body.classList.add("can-mark"); $("stuckBtn").hidden = false; $("noteBtn").hidden = false; }
+  const mapi = (path, opts = {}) => fetch(D.api + path, { headers: { "Content-Type": "application/json" }, ...opts })
+    .then(async (r) => { if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText); return r.json(); });
+  const markAt = (i) => MK.find((m) => m.i === i);
+  const tsSec = (x) => x.split(":").reduce((a, b) => a * 60 + +b, 0);
+  const FOLLOW = "===追问===";
+  const splitAnswer = (a) => { const k = a.indexOf(FOLLOW);
+    const body = (k < 0 ? a.replace(/=+[^=\n]*$/, "") : a.slice(0, k)).trim();
+    const qs = k < 0 ? [] : a.slice(k + FOLLOW.length).split("\n").map((x) => x.replace(/^\s*(?:[-•*]|\d+[.、)])\s*/, "").trim()).filter(Boolean).slice(0, 3);
+    return { body, qs }; };
+  const stuckPoint = (a) => { const m = /卡点[:：]\**\s*(.+)/.exec(a || ""); return m ? m[1].replace(/\*\*/g, "").trim() : ""; };
+  const TS = "(\\d{1,2}:\\d{2}(?::\\d{2})?)";
+  // the AI's markdown-ish answer: [mm:ss] become links, **bold**, paragraphs, 📎 out-of-course notes set apart
+  const md = (text) => esc(text)
+    .replace(new RegExp(`\\[${TS}\\s*[–-]\\s*${TS}\\]`, "g"), "[$1]–[$2]")
+    .replace(new RegExp(`\\[${TS}\\]`, "g"), (_, t) => `<span class="mts" data-t="${tsSec(t)}">${t}</span>`)
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+    .split(/\n{1,}/).filter((p) => p.trim())
+    .map((p) => `<p${p.trimStart().startsWith("📎") ? ' class="extra"' : ""}>${p}</p>`).join("");
+
+  // the row badges and the note under the sentence
+  function paintRow(i) {
+    const row = rows[i]; if (!row) return;
+    row.querySelector(".mrow")?.remove();
+    const m = markAt(i);
+    row.classList.toggle("m-open", m?.stuck === "open"); row.classList.toggle("m-done", m?.stuck === "done");
+    if (!m) return;
+    const badge = m.stuck ? `<span class="mb" data-mark="${m.id}" title="${m.stuck === "open" ? "没懂，未解决" : "已弄懂"}：点开讲解">${m.stuck === "open" ? "❓" : "✅"}</span>` : "";
+    const note = m.note ? `<div class="mnote" data-note="${m.id}" title="笔记${canMark ? "（点击修改）" : ""}">✎ ${esc(m.note)}</div>` : "";
+    row.lastElementChild.insertAdjacentHTML("beforeend", `<div class="mrow">${badge}${note}</div>`);
+  }
+  MK.forEach((m) => { if (m.i != null) paintRow(m.i); });
+
+  // hover buttons on a transcript row (one shared element, moved to the row under the pointer)
+  const macts = document.createElement("div");
+  macts.className = "macts";
+  macts.innerHTML = `<button data-act="stuck" title="这句没懂（Q）">❓ 没懂</button><button data-act="note" title="写笔记（N）">✎ 笔记</button>`;
+  if (canMark) tr.addEventListener("mouseover", (e) => { const row = e.target.closest(".s"); if (row && macts.parentNode !== row) row.appendChild(macts); });
+
+  function markClick(e) {
+    const act = e.target.closest(".macts button"), row = e.target.closest(".s");
+    if (act && row) { const i = +row.dataset.i; act.dataset.act === "stuck" ? openStuck(i) : openNote(i); return true; }
+    const b = e.target.closest("[data-mark]");
+    if (b) { const m = MK.find((x) => x.id === b.dataset.mark); if (m) openStuck(m.i, m); return true; }
+    const n = e.target.closest("[data-note]");
+    if (n && canMark) { const m = MK.find((x) => x.id === n.dataset.note); if (m) openNote(m.i); return true; }
+    return false;
+  }
+
+  // which sentence a key press means: the one playing, or the previous one if it only just began
+  const pick = () => {
+    const t = video.currentTime; let i = findIdx(S, t);
+    if (i > 0 && !video.paused && t - S[i].start < 1.0) i--;
+    return Math.max(0, i);
+  };
+  function saved(m, view) {
+    const k = MK.findIndex((x) => x.id === m.id);
+    if (view.deleted) { if (k >= 0) MK.splice(k, 1); }
+    else if (k >= 0) MK[k] = Object.assign(MK[k], view); else MK.push(view);
+    paintRow(m.i ?? view.i); renderMarks();
+    return view.deleted ? null : MK.find((x) => x.id === view.id);
+  }
+  const saveMark = (i, body) => {
+    const m = markAt(i);
+    return (m ? mapi(`/marks/${m.id}`, { method: "PUT", body: JSON.stringify(body) })
+              : mapi("/marks", { method: "POST", body: JSON.stringify({ sentence: S[i].id, ...body }) }))
+      .then((v) => saved(m || v, v));
+  };
+  let toastTimer;
+  const toast = (msg) => {
+    let el = player.querySelector(".toast");
+    if (!el) { el = document.createElement("div"); el.className = "toast"; player.appendChild(el); }
+    el.textContent = msg; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.remove(), 2200);
+  };
+
+  // ---------- the card over the right of the video ----------
+  let card = null, resumeAfter = false;
+  function closeCard(play = resumeAfter) {
+    if (!card) return;
+    card.remove(); card = null;
+    if (play) video.play().catch(() => {});
+  }
+  function newCard(cls, i, title) {
+    closeCard(false);
+    resumeAfter = resumeAfter || !video.paused; video.pause();
+    card = document.createElement("div");
+    card.className = "mcard " + cls;
+    const m = markAt(i);
+    card.innerHTML = `<div class="head"><div class="top">${title}<span class="hint">${fmt(S[i].start)}</span>
+      <button class="x" title="关闭（Esc）" aria-label="关闭">✕</button></div>
+      <div class="ctx" title="${esc(S[i].source)}">${esc(S[i].target)}</div>${m?.stale ? `<div class="ctx">原句已变化，当时是：${esc(m.source)}</div>` : ""}</div>`;
+    card.querySelector(".x").onclick = () => closeCard();
+    card.addEventListener("click", (e) => { const t = e.target.closest(".mts"); if (t) seek(+t.dataset.t); });
+    player.appendChild(card);
+    return card;
+  }
+
+  function openNote(i) {
+    if (!canMark) return;
+    const c = newCard("note", i, "✎ 笔记"), m = markAt(i);
+    c.insertAdjacentHTML("beforeend", `<div class="ask"><textarea rows="3" placeholder="写下这里的想法…"></textarea></div>
+      <div class="foot"><span class="hint grow">Enter 保存并继续播放 · Shift+Enter 换行</span><button class="btn pri" data-go="save">保存</button></div>`);
+    const ta = c.querySelector("textarea"); ta.value = m?.note || ""; ta.focus();
+    const save = () => saveMark(i, { note: ta.value }).then(() => { toast(ta.value.trim() ? "已保存笔记" : "已删除笔记"); closeCard(); })
+      .catch((e) => toast("保存失败：" + e.message));
+    ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); save(); } });
+    c.querySelector("[data-go=save]").onclick = save;
+  }
+
+  async function openStuck(i, existing) {
+    if (i == null) { if (existing) seek(existing.start); return; }
+    let m = existing || markAt(i);
+    if (canMark && m?.stuck !== "open" && m?.stuck !== "done") {
+      try { m = await saveMark(i, { stuck: "open" }); } catch (e) { toast("标记失败：" + e.message); return; }
+    }
+    if (!m) return;
+    const c = newCard("stuck", i, m.stuck === "done" ? "✅ 已弄懂" : "❓ 没懂");
+    c.insertAdjacentHTML("beforeend", `<div class="body"></div>` + (canMark ? `<div class="ask"><textarea rows="1" placeholder="还想问什么…（Enter 发送）"></textarea></div>
+      <div class="foot">${m.stuck === "done" ? '<button class="btn" data-go="again" title="改回未解决">还是没懂</button>' : '<button class="btn pri" data-go="got">懂了</button>'}<button class="btn" data-go="skip" title="先放着，稍后在「标记」里再看（Esc / 空格）">先跳过</button>
+      <span class="grow"></span><button class="btn" data-go="unmark" title="这处不算没懂">取消标记</button></div>` : ""));
+    paintThread(m);
+    if (!canMark) return;
+    const ta = c.querySelector("textarea");
+    ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && ta.value.trim()) { e.preventDefault(); ask(m, ta.value.trim()); ta.value = ""; } });
+    c.querySelector("[data-go=skip]").onclick = () => closeCard();
+    c.querySelector("[data-go=unmark]").onclick = () => saveMark(m.i, { stuck: "" }).then(() => { toast("已取消标记"); closeCard(); })
+      .catch((e) => toast("失败：" + e.message));
+    const got = c.querySelector("[data-go=got]"), again = c.querySelector("[data-go=again]");
+    if (got) got.onclick = () => restate(m);
+    if (again) again.onclick = () => saveMark(m.i, { stuck: "open" }).then((v) => { closeCard(false); openStuck(v.i, v); })
+      .catch((e) => toast("失败：" + e.message));
+    if (!m.thread.length && !streaming.has(m.id)) ask(m, "");
+  }
+
+  function paintThread(m, live) {
+    if (!card || card.dataset.mark !== m.id && card.dataset.mark) return;
+    card.dataset.mark = m.id;
+    const body = card.querySelector(".body");
+    const turns = live ? [...m.thread, live] : m.thread;
+    let html = turns.map((t, k) => (t.q ? `<div class="q${k ? "" : " first"}">你问：${esc(t.q)}</div>` : (k ? `<div class="q"></div>` : "")) +
+      `<div class="a${t === live ? " typing" : ""}">${md(splitAnswer(t.a).body) || (t === live ? '<p class="wait">AI 正在看前后几分钟的字幕…</p>' : "")}</div>`).join("");
+    if (!turns.length) html = canMark ? "" : '<p class="wait">没有讲解记录。</p>';
+    const last = turns[turns.length - 1];
+    if (last && !live && canMark) {
+      const { body: b, qs } = splitAnswer(last.a);
+      const later = new RegExp(`老师在\\s*\\[${TS}\\]`).exec(b);
+      const chips = (later ? [`<button class="pri" data-play="${tsSec(later[1])}">先看下去，老师会讲</button>`] : [])
+        .concat(qs.map((q) => `<button data-ask="${esc(q)}">${esc(q)}</button>`));
+      if (chips.length) html += `<div class="chips">${chips.join("")}</div>`;
+    }
+    body.innerHTML = html;
+    body.querySelectorAll("[data-ask]").forEach((b) => b.onclick = () => ask(m, b.dataset.ask));
+    body.querySelectorAll("[data-play]").forEach((b) => b.onclick = () => closeCard(true));
+    body.scrollTop = live ? body.scrollHeight : body.scrollTop;
+  }
+
+  const streaming = new Set();
+  async function ask(m, q) {
+    if (card?.dataset.busy || streaming.has(m.id)) return;
+    streaming.add(m.id);
+    const live = { q, a: "" };
+    card.dataset.busy = "1";
+    paintThread(m, live);
+    try {
+      const r = await fetch(`${D.api}/marks/${m.id}/explain`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q }) });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
+      const rd = r.body.getReader(), dec = new TextDecoder();
+      for (;;) { const { done, value } = await rd.read(); if (done) break; live.a += dec.decode(value, { stream: true }); paintThread(m, live); }
+      if (/（讲解失败：/.test(live.a)) throw new Error(live.a.split("（讲解失败：")[1].replace(/）\s*$/, ""));
+      m.thread.push(live); renderMarks();
+    } catch (e) {
+      if (card?.dataset.mark === m.id) { paintThread(m); card.querySelector(".body").insertAdjacentHTML("beforeend",
+        `<p class="err">讲解失败：${esc(e.message)}</p>${/api key|API key|LECTERN_LLM|DEEPSEEK/.test(e.message) ? '<p class="wait">需要先配置大模型（见工作台的「设置」）。</p>' : ""}`); }
+    } finally { streaming.delete(m.id); if (card) delete card.dataset.busy; }
+    if (card?.dataset.mark === m.id) paintThread(m);
+  }
+
+  // 懂了: optionally say it back in one line (kept as the note), then carry on
+  function restate(m) {
+    const foot = card.querySelector(".foot"), askEl = card.querySelector(".ask");
+    askEl.innerHTML = `<textarea rows="2" placeholder="用一句话说说你的理解（可跳过，会存成这句的笔记）"></textarea>`;
+    foot.innerHTML = `<span class="hint grow">Enter 保存并继续播放</span><button class="btn" data-go="nosay">跳过</button><button class="btn pri" data-go="say">保存</button>`;
+    const ta = askEl.querySelector("textarea"); ta.focus();
+    const finish = (say) => {
+      const note = say && ta.value.trim() ? (m.note ? m.note + "\n" : "") + ta.value.trim() : undefined;
+      saveMark(m.i, note === undefined ? { stuck: "done" } : { stuck: "done", note })
+        .then(() => { toast("✅ 已弄懂"); closeCard(); }).catch((e) => toast("保存失败：" + e.message));
+    };
+    ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); finish(true); } });
+    foot.querySelector("[data-go=say]").onclick = () => finish(true);
+    foot.querySelector("[data-go=nosay]").onclick = () => finish(false);
+  }
+
+  $("stuckBtn").addEventListener("click", () => openStuck(pick()));
+  $("noteBtn").addEventListener("click", () => openNote(pick()));
+
+  // ---------- the 标记 tab ----------
+  let markFilter = "all";
+  function renderMarks() {
+    const open = MK.filter((m) => m.stuck === "open").length;
+    $("marksTab").textContent = open ? `标记 · ${open}` : "标记";
+    $("marksTab").hidden = !canMark && !MK.length;
+    const list = MK.filter((m) => markFilter === "all" || (markFilter === "open" ? m.stuck === "open" : m.note))
+      .sort((a, b) => a.start - b.start);
+    $("markList").innerHTML = list.map((m) => {
+      const icon = m.stuck === "open" ? "❓ 未解决" : m.stuck === "done" ? "✅ 已弄懂" : "✎ 笔记";
+      const why = stuckPoint(m.thread[0]?.a);
+      return `<div class="mitem" data-id="${m.id}"><div class="meta2"><span class="t">${fmt(m.i != null ? S[m.i].start : m.start)}</span>${icon}${m.i == null ? " · 原句已不在字幕稿里" : m.stale ? " · 原句已变化" : ""}</div>
+        <div class="zh">${esc(m.i != null ? S[m.i].target : m.source)}</div>${why ? `<div class="why">卡点：${esc(why)}</div>` : ""}${m.note ? `<div class="mnote">✎ ${esc(m.note)}</div>` : ""}</div>`;
+    }).join("") || `<div class="empty">${canMark ? "还没有标记。看视频时按 Q 标「没懂」，按 N 写笔记。" : "没有标记"}</div>`;
+  }
+  $("markFilter").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return;
+    markFilter = b.dataset.v; $("markFilter").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); renderMarks(); });
+  $("markList").addEventListener("click", (e) => {
+    const el = e.target.closest(".mitem"); if (!el) return;
+    const m = MK.find((x) => x.id === el.dataset.id);
+    seek(m.i != null ? S[m.i].start : m.start);
+    if (m.stuck) openStuck(m.i, m);
+  });
+  renderMarks();
+
+  // ---------- end of the video: don't leave 没懂 behind ----------
+  video.addEventListener("ended", () => {
+    const open = MK.filter((m) => m.stuck === "open");
+    if (!open.length || player.querySelector(".endnote")) return;
+    const el = document.createElement("div");
+    el.className = "endnote";
+    el.innerHTML = `<div>本节还有 ${open.length} 处没懂未解决</div><div class="row"><button class="btn pri">去看看</button><button class="btn">以后再说</button></div>`;
+    const [go, later] = el.querySelectorAll("button");
+    later.onclick = () => el.remove();
+    go.onclick = () => { el.remove(); if (app.classList.contains("side-closed")) setSide("open"); switchTab("marks");
+      $("markFilter").querySelector('[data-v="open"]').click(); };
+    player.appendChild(el);
+  });
+
+  // Q / N while watching; while a card is open, Esc or Space closes it (the mark stays) and playback goes on
+  window.addEventListener("keydown", (e) => {
+    if (!lb.hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+    const tag = e.target.tagName, typing = tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || e.target.isContentEditable;
+    let done = false;
+    if (card && (e.key === "Escape" || (e.key === " " && !typing))) { closeCard(); done = true; }
+    else if (canMark && !typing && !e.repeat && (e.key === "q" || e.key === "Q")) { openStuck(pick()); done = true; }
+    else if (canMark && !typing && !e.repeat && (e.key === "n" || e.key === "N")) { openNote(pick()); done = true; }
+    if (done) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+
   const SUBS = ["both", "zh", "en", "off"];
   // Shortcuts run in the capture phase and are consumed there: otherwise a focused <video> also handles
   // Space/arrows itself (play→pause in one press, ±5 s jumps) and a focused button gets "clicked" by Space.

@@ -158,26 +158,69 @@ class Content:
         )
 
 
+STUCK_OPEN = "open"    # the learner did not understand here and has not resolved it
+STUCK_DONE = "done"    # ... and has since understood it
+
+
+@dataclass
+class Mark:
+    """The learner's own mark on one Sentence: 没懂 (`stuck`) and/or a note, plus the explanations asked for.
+
+    Anchored by the Sentence's time range and Source text as they were when the mark was made, so it survives
+    re-running Stages; `sentence` (the id at that time) is only a shortcut."""
+    id: str
+    sentence: int
+    start: float
+    end: float
+    source: str
+    stuck: str = ""                          # "" | open | done
+    note: str = ""
+    thread: list[dict] = field(default_factory=list)   # [{"q", "a", "model", "at"}]; q == "" for the first one
+    created: str = ""
+    resolved: str = ""
+
+    @property
+    def empty(self) -> bool:
+        return not self.stuck and not self.note
+
+    def place(self, sentences: list["Sentence"]) -> tuple[int | None, bool]:
+        """Index of the Sentence this mark belongs to now, and whether that Sentence's text has changed since.
+
+        Same id and text → that Sentence; otherwise the one overlapping the original time range most
+        (text unchanged wins a tie); None when nothing overlaps."""
+        for i, s in enumerate(sentences):
+            if s.id == self.sentence and s.source == self.source:
+                return i, False
+        best, score = None, (0.0, False)
+        for i, s in enumerate(sentences):
+            overlap = min(s.end, self.end) - max(s.start, self.start)
+            if overlap > 0 and (overlap, s.source == self.source) > score:
+                best, score = i, (overlap, s.source == self.source)
+        return best, best is not None and sentences[best].source != self.source
+
+
 @dataclass
 class LearnerRecord:
     """What the learner produces. Never touched by re-running a Stage.
 
     `edits` maps a Sentence id to the learner's own translation: {"source": <source text it was made for>,
     "target": ..., "at": ...}. An edit whose source no longer matches the Sentence is stale and not applied.
-    `reviewed` maps a Sentence id to the source text the learner accepted as-is."""
-    notes: list[dict] = field(default_factory=list)
-    bookmarks: list[dict] = field(default_factory=list)
+    `reviewed` maps a Sentence id to the source text the learner accepted as-is. `marks`: see Mark."""
+    marks: list[Mark] = field(default_factory=list)
     edits: dict[str, dict] = field(default_factory=dict)
     reviewed: dict[str, str] = field(default_factory=dict)
 
     def to_dict(self) -> dict:
-        return {"version": 1, "notes": self.notes, "bookmarks": self.bookmarks, "edits": self.edits,
-                "reviewed": self.reviewed}
+        return {"version": 1, "marks": [asdict(m) for m in self.marks], "edits": self.edits, "reviewed": self.reviewed}
 
     @classmethod
     def from_dict(cls, data: dict) -> "LearnerRecord":
-        return cls(notes=data.get("notes", []), bookmarks=data.get("bookmarks", []),
+        # older files have empty "notes" / "bookmarks" lists, which were never written to: ignored
+        return cls(marks=[_from_dict(Mark, m) for m in data.get("marks", [])],
                    edits=data.get("edits", {}), reviewed=data.get("reviewed", {}))
+
+    def mark(self, mid: str) -> Mark | None:
+        return next((m for m in self.marks if m.id == mid), None)
 
     def edit_for(self, s: "Sentence") -> str | None:
         e = self.edits.get(str(s.id))

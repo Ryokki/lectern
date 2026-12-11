@@ -7,19 +7,22 @@ import re
 import shutil
 import subprocess
 import time
+import uuid
 from importlib import resources
 from pathlib import Path
 
 from fastapi import Body, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from rich.console import Console
 
 from .. import config as config_mod
+from .. import explain
 from .. import subtitle_styles as styles
 from ..config import Config
-from ..exports.html import render_html
+from ..exports.html import mark_view, render_html
 from ..glossary import Glossary
-from ..model import CONFIRMED, Term
+from ..llm import LLM, LLMError
+from ..model import CONFIRMED, STUCK_DONE, STUCK_OPEN, Mark, Term
 from ..pipeline import STAGE_NAMES, Ctx
 from ..stages import export as export_stage
 from ..workspace import GENERIC_STEMS, STANDALONE, Lesson
@@ -76,6 +79,7 @@ def create_app(cfg: Config) -> FastAPI:
                 "url": c.media.url, "channel": c.media.channel, "duration": c.media.duration,
                 "sentences": len(c.sentences), "stages": stages, "open_flags": open_flags,
                 "edits": len(lesson.learner.edits), "theme": c.theme,
+                "open_marks": sum(1 for m in lesson.learner.marks if m.stuck == STUCK_OPEN),
                 "has_video": bool(c.media.video_file) and (d / c.media.video_file).exists(),
                 "exports": sorted(p.name for p in (d / "exports").glob("*") if p.is_file()) if (d / "exports").exists() else [],
                 "created": (d / "content.json").stat().st_ctime,
@@ -110,7 +114,8 @@ def create_app(cfg: Config) -> FastAPI:
                            video=f"/media/{course}/{lesson}", home=f"/#/lesson/{course}/{lesson}",
                            style=styles.resolve(cfg, les.course, les.dir),
                            styles=[s.to_dict() for s in styles.list_styles()],
-                           api=f"/api/lessons/{course}/{lesson}", files=f"/lesson-files/{course}/{lesson}/")
+                           api=f"/api/lessons/{course}/{lesson}", files=f"/lesson-files/{course}/{lesson}/",
+                           marks=les.learner.marks)
 
     @app.get("/media/{course}/{lesson}")
     def media(course: str, lesson: str):
@@ -284,6 +289,98 @@ def create_app(cfg: Config) -> FastAPI:
                 L.reviewed.pop(key, None)
         les.save_learner()
         return {"id": sid, "edit": L.edit_for(s), "reviewed": L.reviewed.get(key) == s.source}
+
+    # ---------- marks: 没懂 / 笔记 ----------
+    def apply_mark(m: Mark, body: dict) -> None:
+        now = time.strftime("%Y-%m-%d %H:%M:%S")
+        if "stuck" in body:
+            v = body["stuck"] or ""
+            if v not in ("", STUCK_OPEN, STUCK_DONE):
+                raise HTTPException(400, "stuck must be '', 'open' or 'done'")
+            m.resolved = now if v == STUCK_DONE else ""
+            if not v:
+                m.thread = []                                # the explanations belong to the 没懂
+            m.stuck = v
+        if "note" in body:
+            m.note = str(body["note"] or "").strip()
+
+    def saved_mark(les: Lesson, m: Mark) -> dict:
+        if m.empty:
+            les.learner.marks.remove(m)
+            les.save_learner()
+            return {"id": m.id, "deleted": True}
+        les.save_learner()
+        return mark_view(m, les.content_for_export())
+
+    def find_mark(les: Lesson, mid: str) -> Mark:
+        m = les.learner.mark(mid)
+        if m is None:
+            raise HTTPException(404, "no such mark")
+        return m
+
+    @app.post("/api/lessons/{course}/{lesson}/marks")
+    def add_mark(course: str, lesson: str, body: dict = Body(...)):
+        """Mark a Sentence (by id); a Sentence already marked gets its existing mark updated."""
+        les = open_lesson(course, lesson)
+        S = les.content.sentences
+        i = next((k for k, x in enumerate(S) if x.id == body.get("sentence")), None)
+        if i is None:
+            raise HTTPException(404, "no such sentence")
+        m = next((x for x in les.learner.marks if x.place(S)[0] == i), None)
+        if m is None:
+            s = S[i]
+            m = Mark(id=uuid.uuid4().hex[:12], sentence=s.id, start=s.start, end=s.end, source=s.source,
+                     created=time.strftime("%Y-%m-%d %H:%M:%S"))
+            les.learner.marks.append(m)
+        apply_mark(m, body)
+        return saved_mark(les, m)
+
+    @app.put("/api/lessons/{course}/{lesson}/marks/{mid}")
+    def update_mark(course: str, lesson: str, mid: str, body: dict = Body(...)):
+        les = open_lesson(course, lesson)
+        m = find_mark(les, mid)
+        apply_mark(m, body)
+        return saved_mark(les, m)
+
+    @app.delete("/api/lessons/{course}/{lesson}/marks/{mid}")
+    def delete_mark(course: str, lesson: str, mid: str):
+        les = open_lesson(course, lesson)
+        les.learner.marks.remove(find_mark(les, mid))
+        les.save_learner()
+        return {"id": mid, "deleted": True}
+
+    @app.post("/api/lessons/{course}/{lesson}/marks/{mid}/explain")
+    def explain_mark(course: str, lesson: str, mid: str, body: dict = Body(default={})):
+        """Stream an explanation for a 没懂 Mark (plain text); once complete it is kept in the mark's thread."""
+        les = open_lesson(course, lesson)
+        m = find_mark(les, mid)
+        content = les.content_for_export()
+        at, _ = m.place(content.sentences)
+        if at is None:
+            raise HTTPException(409, "this sentence is no longer in the transcript")
+        try:
+            llm = LLM(cfg.llm)
+        except LLMError as e:
+            raise HTTPException(400, str(e))
+        question = str(body.get("question") or "").strip()
+        msgs = explain.messages(content, les.glossary_view(), at, m.thread, question)
+
+        def stream():
+            parts = []
+            try:
+                for chunk in llm.stream_text(msgs, thinking="off"):
+                    parts.append(chunk)
+                    yield chunk
+            except LLMError as e:
+                yield f"\n\n（讲解失败：{e}）"
+                return
+            fresh = open_lesson(course, lesson)                # the file may have changed while streaming
+            fm = fresh.learner.mark(mid)
+            if fm is not None:
+                fm.thread.append({"q": question, "a": "".join(parts), "model": cfg.llm.model,
+                                  "at": time.strftime("%Y-%m-%d %H:%M:%S")})
+                fresh.save_learner()
+        return StreamingResponse(stream(), media_type="text/plain; charset=utf-8")
 
     @app.post("/api/lessons/{course}/{lesson}/export")
     def reexport(course: str, lesson: str):
