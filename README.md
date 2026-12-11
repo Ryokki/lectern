@@ -33,9 +33,9 @@ For each lecture (a *Lesson*), in `~/Lectern/<course>/<lesson>/exports/`:
 
 | File | What it is |
 |---|---|
-| `lesson.html` | The study page. A single file with video player, bilingual subtitles overlay, a clickable bilingual transcript (click a sentence to jump; replay or loop a sentence), chapters with summaries, the lesson's glossary, search, keyboard shortcuts, light and dark themes. |
+| `lesson.html` | The study page. A single file with video player, bilingual subtitles overlay, a clickable bilingual transcript (click a sentence to jump; replay or loop a sentence), chapters with summaries, the lecture's slides (inline in the transcript, as a grid, and full-size), the lesson's glossary, search, keyboard shortcuts, light and dark themes. |
 | `video.subtitled.mp4` | The video with bilingual subtitles burned in (Chinese above, English below), for watching anywhere. |
-| `notes.md` | Obsidian-friendly notes: chapters with timestamp links, a term table, the bilingual transcript in paragraphs, and a list of sentences worth a second look. |
+| `notes.md` | Obsidian-friendly notes: chapters with timestamp links, a term table, the bilingual transcript in paragraphs with the slides in place, and a list of sentences worth a second look. |
 | `subtitles.ass`, `subtitles.{bilingual,zh,en}.srt` | Subtitle files for your own player or editor. |
 
 Anything the machine was unsure about is **flagged, not hidden**: recognition fixes (with the original text), review
@@ -45,19 +45,23 @@ rewrites (with the reason), subtitles that are too fast to read. They are highli
 ## How it works
 
 ```
-fetch → transcribe → terms → correct → translate → chapters → export
+fetch → slides → transcribe → terms → correct → translate → chapters → export
 ```
 
 - **fetch**: downloads with yt-dlp (YouTube, Bilibili and most other sites) or takes a local file. Human-made captions
   are used when the platform has them; auto-generated captions never are.
+- **slides**: finds the moments the slides change (ignoring the speaker's movement and waiting for build animations
+  to finish), keeps one still per slide, and reads its text on-device with Apple Vision. Logos and watermarks are
+  dropped; a slide whose bullets appear one by one is kept once, complete. The slide text tells the next stages how
+  terms are really spelled.
 - **transcribe**: speech recognition runs locally on Apple Silicon through
   [mlx-audio](https://github.com/Blaizzy/mlx-audio) with
   [Cohere Transcribe 2.0](https://huggingface.co/mlx-community/cohere-transcribe-2.0-8bit), the most accurate open
   English ASR model at the time of writing. It gives word-level timestamps; words are grouped into whole sentences.
-- **terms**: an LLM reads the whole transcript and proposes a glossary (`buffer pool` → 缓冲池, `mmap` kept as-is).
+- **terms**: an LLM reads the whole transcript (and the slide text) and proposes a glossary (`buffer pool` → 缓冲池, `mmap` kept as-is).
   Glossaries live at course level and globally, so a term is translated the same way across every lecture of a course.
   Terms you confirm are never overwritten.
-- **correct**: fixes only recognition errors (`be tree` → `B-tree`, `send file` → `sendfile`), guided by the glossary.
+- **correct**: fixes only recognition errors (`be tree` → `B-tree`, `send file` → `sendfile`), guided by the glossary and by the text on the slides shown at that moment.
   The original text is kept next to every fix.
 - **translate**: translates **whole sentences** with surrounding context, has a second pass review the drafts for
   accuracy and for translationese, and only then splits each sentence into subtitle screens timed to the speech (see

@@ -8,6 +8,7 @@ from .. import prompts
 from ..layout import retime_words
 from ..model import FLAG_CORRECTED
 from ..pipeline import Ctx
+from ..slides import slide_block
 from ..util import batched, numbered, parallel_map
 
 BATCH = 30
@@ -41,7 +42,10 @@ def run(ctx: Ctx) -> None:
             if not isinstance(obj.get("fixes"), list):
                 raise ValueError('missing "fixes" list')
 
-        return ctx.llm.chat_json(system, numbered(batch), validate=validate, temperature=0.0)["fixes"]
+        user = numbered(batch) + slide_block(c.slides, batch[0].start, batch[-1].end,
+                                             "Text on the slides shown during these sentences (correctly spelled; use it "
+                                             "to fix mis-heard words, never to add content)")
+        return ctx.llm.chat_json(system, user, validate=validate, temperature=0.0)["fixes"]
 
     results = parallel_map(work, batched(c.sentences, BATCH), workers=ctx.cfg.llm.concurrency,
                            desc="Correcting", console=ctx.console)

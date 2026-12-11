@@ -28,6 +28,10 @@ _Avoid_: en/zh (languages are properties of the Lesson, not of the terms)
 A titled, time-ranged section of a **Lesson** with a short summary. The anchor for later study aids (checkpoint questions, **Concepts**).
 _Avoid_: section, part
 
+**Slide**:
+A text-bearing still from a **Lesson**'s video (a lecture slide, a diagram, a quoted page) with the time range it is on screen and the text on it. **Content**: found by a **Stage**, regenerable. Its text is evidence for how **Terms** are spelled; the still itself is study material.
+_Avoid_: keyframe, screenshot, frame (those are how it is found, not what it is)
+
 **Glossary**:
 The set of **Terms** for a **Course**, used to keep recognition, correction and translation consistent, and read by the learner as study material.
 _Avoid_: dictionary, term list, custom terms
@@ -67,7 +71,7 @@ _Avoid_: topic, knowledge point (in code), keyword
 ## Relationships
 
 - A **Course** has many **Lessons** and one **Glossary**; a **Lesson** belongs to at most one Course
-- A **Lesson** has many **Sentences** (ordered by time) and many **Chapters**; each **Sentence** has one or more **Segments**
+- A **Lesson** has many **Sentences** (ordered by time), many **Chapters** and many **Slides**; each **Sentence** has one or more **Segments**
 - A **Lesson** passes through **Stages** in a fixed order
 - An **Export** is derived from a **Lesson** (one-way); subtitle-bearing Exports are rendered with one **Subtitle Style**
 - A **Lesson** holds **Content** (regenerable) and a **Learner record** (never regenerated); the Learner record points into the Content, never the reverse

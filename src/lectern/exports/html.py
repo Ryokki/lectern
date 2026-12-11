@@ -19,12 +19,15 @@ from ..subtitle_styles import SubtitleStyle
 def write_html(content: Content, view: GlossaryView, path: Path, lesson_dir: Path, course: str | None,
                style: SubtitleStyle | None = None) -> None:
     video = os.path.relpath(lesson_dir / content.media.video_file, path.parent)
-    path.write_text(render_html(content, view, course, video, style=style), encoding="utf-8")
+    lesson_rel = os.path.relpath(lesson_dir, path.parent).replace(os.sep, "/")
+    path.write_text(render_html(content, view, course, video, style=style, files=lesson_rel + "/"), encoding="utf-8")
 
 
 def render_html(content: Content, view: GlossaryView, course: str | None, video: str, home: str = "",
-                style: SubtitleStyle | None = None, styles: list[dict] | None = None, api: str = "") -> str:
-    """The study page. `video` is the src for the player; `home` (optional) links back to the workbench;
+                style: SubtitleStyle | None = None, styles: list[dict] | None = None, api: str = "",
+                files: str = "") -> str:
+    """The study page. `video` is the src for the player; `files` is the URL prefix of the Lesson directory
+    (for slide images); `home` (optional) links back to the workbench;
     `styles` + `api` (workbench only) let the learner switch this Lesson's Subtitle Style from the page."""
     m = content.media
     first_time = {}
@@ -37,6 +40,8 @@ def render_html(content: Content, view: GlossaryView, course: str | None, video:
         "video": video, "home": home, "subtitle_style": style.to_dict() if style else None,
         "styles": styles or [], "api": api,
         "chapters": [asdict(c) for c in content.chapters],
+        "slides": [{"start": round(x.start, 2), "end": round(x.end, 2), "src": files + x.image, "text": x.text}
+                   for x in content.slides if x.image],
         "sentences": [{
             "id": s.id, "start": round(s.start, 2), "end": round(s.end, 2), "source": s.source, "target": s.target,
             "flags": s.flags, "source_original": s.source_original, "correction_note": s.correction_note,

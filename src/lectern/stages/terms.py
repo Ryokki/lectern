@@ -5,6 +5,7 @@ from __future__ import annotations
 from .. import prompts
 from ..model import Term
 from ..pipeline import Ctx, Paused
+from ..slides import slide_block
 from ..util import numbered, parallel_map
 
 CHUNK_CHARS = 9000
@@ -36,7 +37,9 @@ def run(ctx: Ctx) -> None:
             raise ValueError('missing "terms" list')
 
     def extract(chunk):
-        return ctx.llm.chat_json(system, header + numbered(chunk), validate=validate)["terms"]
+        user = header + numbered(chunk) + slide_block(c.slides, chunk[0].start, chunk[-1].end,
+                                                      "Text on the slides shown meanwhile (correctly spelled)")
+        return ctx.llm.chat_json(system, user, validate=validate)["terms"]
 
     results = parallel_map(extract, list(_chunks(c.sentences)), workers=ctx.cfg.llm.concurrency,
                            desc="Extracting terms", console=ctx.console)

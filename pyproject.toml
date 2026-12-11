@@ -27,6 +27,8 @@ dependencies = [
     "typer>=0.12",
     "rich>=13.7",
     "yt-dlp[default]>=2025.11.12",
+    "pyobjc-framework-vision>=10 ; sys_platform == 'darwin'",
+    "numpy>=1.26",
 ]
 
 [project.urls]

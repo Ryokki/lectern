@@ -44,9 +44,10 @@ StageFn = Callable[[Ctx], None]
 
 
 def stages() -> list[tuple[str, StageFn]]:
-    from .stages import chapters, correct, export, fetch, terms, transcribe, translate
+    from .stages import chapters, correct, export, fetch, slides, terms, transcribe, translate
     return [
         ("fetch", fetch.run),
+        ("slides", slides.run),
         ("transcribe", transcribe.run),
         ("terms", terms.run),
         ("correct", correct.run),
@@ -56,7 +57,7 @@ def stages() -> list[tuple[str, StageFn]]:
     ]
 
 
-STAGE_NAMES = ["fetch", "transcribe", "terms", "correct", "translate", "chapters", "export"]
+STAGE_NAMES = ["fetch", "slides", "transcribe", "terms", "correct", "translate", "chapters", "export"]
 
 
 class Paused(Exception):

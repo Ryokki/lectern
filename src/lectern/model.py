@@ -98,6 +98,16 @@ class Chapter:
 
 
 @dataclass
+class Slide:
+    """One slide (or other text-bearing still) shown in the video from `start` to `end`."""
+    start: float
+    end: float
+    at: float                                # time of the kept frame (the fullest view of the slide)
+    image: str = ""                          # relative to the Lesson dir
+    text: list[str] = field(default_factory=list)   # OCR lines, logos/watermarks removed
+
+
+@dataclass
 class Media:
     title: str = ""
     description: str = ""
@@ -121,6 +131,7 @@ class Content:
     theme: str = ""                          # one-paragraph description of what the Lesson teaches
     sentences: list[Sentence] = field(default_factory=list)
     chapters: list[Chapter] = field(default_factory=list)
+    slides: list[Slide] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return {
@@ -131,6 +142,7 @@ class Content:
             "theme": self.theme,
             "sentences": [s.to_dict() for s in self.sentences],
             "chapters": [asdict(c) for c in self.chapters],
+            "slides": [asdict(x) for x in self.slides],
         }
 
     @classmethod
@@ -142,6 +154,7 @@ class Content:
             theme=data.get("theme", ""),
             sentences=[Sentence.from_dict(s) for s in data.get("sentences", [])],
             chapters=[_from_dict(Chapter, c) for c in data.get("chapters", [])],
+            slides=[_from_dict(Slide, x) for x in data.get("slides", [])],
         )
 
 

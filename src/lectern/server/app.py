@@ -110,7 +110,7 @@ def create_app(cfg: Config) -> FastAPI:
                            video=f"/media/{course}/{lesson}", home=f"/#/lesson/{course}/{lesson}",
                            style=styles.resolve(cfg, les.course, les.dir),
                            styles=[s.to_dict() for s in styles.list_styles()],
-                           api=f"/api/lessons/{course}/{lesson}")
+                           api=f"/api/lessons/{course}/{lesson}", files=f"/lesson-files/{course}/{lesson}/")
 
     @app.get("/media/{course}/{lesson}")
     def media(course: str, lesson: str):
@@ -118,6 +118,15 @@ def create_app(cfg: Config) -> FastAPI:
         p = les.path(les.content.media.video_file) if les.content.media.video_file else None
         if not p or not p.exists():
             raise HTTPException(404, "video file missing")
+        return FileResponse(p)
+
+    @app.get("/lesson-files/{course}/{lesson}/media/slides/{name}")
+    def slide_image(course: str, lesson: str, name: str):
+        if not re.fullmatch(r"\d{3}\.jpg", name):
+            raise HTTPException(400, "bad file name")
+        p = lesson_dir(course, lesson) / "media" / "slides" / name
+        if not p.is_file():
+            raise HTTPException(404, "no such slide")
         return FileResponse(p)
 
     @app.get("/files/{course}/{lesson}/{name}")

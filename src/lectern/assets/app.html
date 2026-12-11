@@ -405,7 +405,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (t) => { t = Math.max(0, Math.floor(t || 0)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60;
   return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0"); };
-const STAGE_ZH = { fetch: "获取", transcribe: "识别", terms: "术语", correct: "校对", translate: "翻译", chapters: "章节", export: "导出" };
+const STAGE_ZH = { fetch: "获取", slides: "课件", transcribe: "识别", terms: "术语", correct: "校对", translate: "翻译", chapters: "章节", export: "导出" };
 const FLAG_ZH = { corrected: "识别已修正", rewritten: "审校改写", too_fast: "字幕偏快", too_long: "字幕偏长",
   term_mismatch: "术语未统一", untranslated: "未翻译", low_confidence: "识别把握低", edited: "我改过" };
 const FLAG_KIND = { corrected: "info", rewritten: "accent", too_fast: "warn", too_long: "warn", term_mismatch: "err", untranslated: "err", edited: "ok" };

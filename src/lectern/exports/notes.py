@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
@@ -51,8 +52,11 @@ def annotate_first(text: str, terms, done: set) -> str:
     return text
 
 
-def write_notes(content: Content, view: GlossaryView, path: Path, course: str | None, lesson: str) -> None:
+def write_notes(content: Content, view: GlossaryView, path: Path, course: str | None, lesson: str,
+                lesson_dir: Path | None = None) -> None:
     m = content.media
+    slides = [x for x in content.slides if x.image] if lesson_dir else []
+    next_slide = 0
     terms = lesson_terms(content, view)
     out = [
         "---",
@@ -101,6 +105,12 @@ def write_notes(content: Content, view: GlossaryView, path: Path, course: str | 
         ids = [i for i in range(ch.first_sentence, ch.last_sentence + 1) if i in by_id]
         for k in range(0, len(ids), PARAGRAPH_SENTENCES):
             group = [by_id[i] for i in ids[k:k + PARAGRAPH_SENTENCES]]
+            while next_slide < len(slides) and slides[next_slide].start < group[-1].end:
+                x = slides[next_slide]
+                src = os.path.relpath(lesson_dir / x.image, path.parent).replace(os.sep, "/")
+                alt = " · ".join(x.text[:2]).replace("[", "(").replace("]", ")")
+                out += [f"![{alt}]({src})", ""]
+                next_slide += 1
             zh_parts = []
             for s in group:
                 part = s.target

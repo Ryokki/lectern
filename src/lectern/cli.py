@@ -72,7 +72,7 @@ def run(
     burn: Optional[bool] = typer.Option(None, "--burn/--no-burn", help="Produce the burned-in subtitle video"),
     speed: Optional[float] = typer.Option(None, "--speed", help="Playback speed of the burned video, e.g. 0.85"),
 ):
-    """Process a video into a Lesson (fetch → transcribe → terms → correct → translate → chapters → export)."""
+    """Process a video into a Lesson (fetch → slides → transcribe → terms → correct → translate → chapters → export)."""
     cfg = config_mod.load_config()
     lesson, source = _resolve(target, cfg, course, name)
     console.print(f"Lesson: [bold]{lesson.dir}[/]")
